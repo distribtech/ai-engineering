@@ -1,0 +1,19 @@
+{
+  "period": {"from": "2026-08-01", "to": "2026-10-31"},
+  "document_unit": "channel-month",
+  "collector_output": "../tools/tg-collector/output",
+  "channels": [
+    {"username": "signalman_diary",        "folder": "volunteers",    "side": "hostile"},
+    {"username": "makers2fron",            "folder": "volunteers",    "side": "hostile"},
+    {"username": "surf_noise1",            "folder": "volunteers",    "side": "hostile"},
+    {"username": "vrachivyneodni_channel", "folder": "volunteers",    "side": "hostile"},
+    {"username": "uavdev",                 "folder": "ru_tech",       "side": "hostile"},
+    {"username": "rusengineer",            "folder": "ru_tech",       "side": "hostile"},
+    {"username": "serhiyprytula",          "folder": "ua_volunteers", "side": "friendly"},
+    {"username": "prytulafoundation",      "folder": "ua_volunteers", "side": "friendly"},
+    {"username": "armyofdrones",           "folder": "ua_volunteers", "side": "friendly"},
+    {"username": "robert_magyar",          "folder": "ua_tech",       "side": "friendly"},
+    {"username": "usf_army",               "folder": "ua_tech",       "side": "friendly"},
+    {"username": "kiber_boroshno",         "folder": "ua_tech",       "side": "friendly"}
+  ]
+}

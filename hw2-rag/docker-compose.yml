@@ -1,0 +1,19 @@
+# окремий проєкт і порт, щоб не перетинатися з autoparts-rag-evals (5444)
+name: tgrag
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: tgrag
+    ports:
+      - "5445:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d tgrag"]
+      interval: 2s
+      retries: 30
+volumes:
+  pgdata:
