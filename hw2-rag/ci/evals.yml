@@ -1,0 +1,60 @@
+# GitHub Actions job для evals (як lesson-09-evals/ci/evals.yml). Зараз не активний: щоб увімкнути,
+# скопіюйте файл у .github/workflows/ в корені репозиторію і додайте OPENROUTER_API_KEY у
+# Settings -> Secrets and variables -> Actions. Локально те саме робить `make run`.
+# Запускається, коли змінюються промпти, тестсет або код RAG, і падає, якщо метрики гірші за
+# eval/baseline.json понад допуск або кейс, що проходив, тепер не проходить.
+name: hw2-evals
+
+on:
+  pull_request:
+    paths:
+      - "hw2-rag/prompts/**"
+      - "hw2-rag/eval/questions.jsonl"
+      - "hw2-rag/eval/baseline.json"
+      - "hw2-rag/src/**"
+
+defaults:
+  run:
+    working-directory: hw2-rag
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: rag
+          POSTGRES_DB: tgrag
+        ports: ["5445:5432"]
+        options: --health-cmd "pg_isready -U rag" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Offline checks (no key, no cost)
+        run: pytest -q
+      - name: Corpus (hostile pages from t.me by manifest, PDFs by pdf_manifest)
+        run: |
+          python scripts/fetch_html.py --from-manifest
+          python scripts/fetch_pdfs.py
+      - name: Index
+        run: |
+          rag migrate
+          rag ingest
+      - name: Lint the testset
+        run: rag lint
+      - name: Evals and the gate
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: rag eval --gate --skip latency
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: hw2-rag/eval/reports/

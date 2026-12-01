@@ -9,7 +9,7 @@
 - **ДЗ1** — у `hw1-extraction/`: сервіс, який витягує структуровані дані з «брудних» текстів за схемою, порівнює провайдерську й локальну моделі та обґрунтовує вибір. Повний текст завдання: `lectures/01 …/Домашнє завдання 1.docx`. Дедлайн **27.10, 23:59**.
 - `tools/tg-collector/` — окремий веб-застосунок (Flask, порт 8770) для завантаження **сирих** постів публічних Telegram-каналів за період у папки `output/<папка>/<канал>/`; у кожного каналу є сторона `hostile` / `friendly` / `unknown`. Не залежить від ДЗ1, PII не маскує, `output/` не в git. Детально — його `README.md`.
 - `tools/robotdreams-video-extension/` — розширення Chrome для завантаження відео уроків. Це копія оригіналу з WSL основного комп'ютера (`~/projects/robotdreams-video-extension`).
-- Приклади коду викладача (`andbilous/ai-engineeering-2`) у репозиторій не входять: клон прибрано 01.12, код занять — на GitHub за посиланнями «Код до заняття N» у LMS.
+- `lectures/ai-engineeering-2` — git submodule: форк `distribtech/ai-engineeering-2` репозиторію викладача `andbilous/ai-engineeering-2` (код занять). Оновити: `cd lectures/ai-engineeering-2 && git pull upstream main && git push origin main`, потім закомітити новий commit submodule. Код ДЗ тримаємо близьким до стилю й структури уроків (prompts/vN/, judge-vN/, requirements.txt, ci/evals.yml, baseline.json) і в README кожного ДЗ даємо таблицю відповідності — так викладачу легше перевіряти.
 - Репозиторій приватний: `github.com/distribtech/ai-engineering`. Перед здачею ментор має отримати доступ (зробити публічним або додати collaborator).
 
 ## Дані ДЗ1

@@ -50,7 +50,7 @@
 
 ## Запуск
 
-Потрібні Docker, [uv](https://docs.astral.sh/uv/) і ключ OpenRouter.
+Потрібні Docker, [uv](https://docs.astral.sh/uv/) (або `pip install -r requirements.txt`) і ключ OpenRouter.
 
 ```bash
 cp .env.example .env      # вписати OPENROUTER_API_KEY
@@ -118,7 +118,8 @@ uv run uvicorn tg_rag.api:app --port 8780   # веб-чат з фільтрам�
 
 ## Відповідь з джерелами і контроль контексту
 
-- Промпти — у `prompts/<назва>_<версія>.txt`, історія в `prompts/CHANGELOG.md`; версія пишеться в trace.
+- Промпти — у `prompts/<версія>/<назва>.txt`, судді — у `prompts/judge-v1/` (`correct.txt`,
+  `grounded.txt`), історія в `prompts/CHANGELOG.md`; версія пишеться в trace.
 - Контекст: фрагменти вище порогу rerank, найкращі першими, доки не вичерпано **бюджет 3 000
   токенів** (`context_budget_tokens`).
 - **«Не знаю»** на трьох рівнях: поріг rerank (0.1, відкалібровано на eval); модель пише маркер
@@ -142,6 +143,26 @@ uv run uvicorn tg_rag.api:app --port 8780   # веб-чат з фільтрам�
 - Gate: `rag eval --gate` (входить у `make run`) падає, якщо метрика гірша за `eval/baseline.json`
   понад допуск або кейс, що проходив, тепер не проходить.
 
+## Як це лягає на код курсу
+
+Код занять — `../lectures/ai-engineeering-2` (форк репозиторію викладача). Назви й шари ті самі,
+що в уроках 7–9; відрізняється масштаб: Postgres/pgvector замість Qdrant (фільтри SQL по стороні,
+каналу й даті), пакет з командою `rag` замість окремих скриптів.
+
+| Урок курсу | Тут |
+|---|---|
+| `lesson-06-data-ingestion/starter/ingest.py` (розбір, очищення, доступ) | `src/tg_rag/ingest/` (`telegram.py`, `parse.py`, `mask.py`, `dedup.py`, `chunk.py`) |
+| `lesson-07`/`lesson-08-rag/retrieval.py`: `Retriever.search` — embeddings + BM25 + RRF + фільтр доступу | `src/tg_rag/retrieval.py`: `retrieve()` — FTS по лемах + ідентифікатори + bge-m3 → RRF → rerank; `Filters.sides` = група доступу |
+| `lesson-09-evals/rag.py`: `rag()`, `CONTEXT_BUDGET`, `NOT_FOUND`, `found=false` | `src/tg_rag/pipeline.py`: `Pipeline`, `select_context()` (`context_budget_tokens`), маркер `НЕМАЄ_ВІДПОВІДІ` |
+| `rag.py`: `LLM` — OpenRouter через OpenAI-сумісний API, токени й ціна | `src/tg_rag/models/llm.py`: `OpenRouterLLM` (ціна з `usage.cost`), резерв — Ollama |
+| `prompts/v1/system.txt`, `prompts/v2/…`, `prompts/judge-v1/{correct,grounded}.txt`, `CHANGELOG.md` | `prompts/v1/answer.txt`, `prompts/v1–v3/analyze.txt`, `prompts/judge-v1/{correct,grounded}.txt`, `prompts/CHANGELOG.md` |
+| `data/testset.json`, `data/labels.json` | `eval/questions.jsonl`, `eval/labels.jsonl` (не в git: тексти ворожих постів) |
+| `starter/evals.py --lint`, `--judge --gate` | `rag lint`, `rag eval --gate` (суддя увімкнений за замовчуванням) |
+| `baseline.json`: `pass`, `pass_at_1`, `pass_all`, `judge`, `grounded`, `abstain`, `false_abstain`, `failed` | `eval/baseline.json`: `pass`, `pass_at_1`, `pass_all`, `correct_judge`, `faithfulness`, `correct_refusal_no_info`, `false_refusal`, `failed` |
+| `starter/check.py` (офлайн-перевірки без ключа) | `tests/` (`pytest`, без мережі, БД і моделей) |
+| `ci/evals.yml` | `ci/evals.yml` (так само не активний; локально — `make run`) |
+| `requirements.txt`, `.env.example` | `requirements.txt` (`pip install -r`) або `uv sync`; `.env.example` |
+
 ## Вартість
 
 Claude Haiku 5.5 через OpenRouter, ціни з поля `usage.cost` відповіді (перевірено 01.12.2026):
@@ -158,7 +179,8 @@ data/manifest.jsonl        документи «канал × місяць»; da
 data/processed/            замасковані дружні пости (у git)
 src/tg_rag/ingest/         telegram.py (HTML → пости), parse.py (PDF), dedup.py, mask.py, chunk.py, pipeline.py
 src/tg_rag/                normalize.py, retrieval.py, pipeline.py, verify.py, privacy.py, bench.py, api.py
-prompts/                   промпти з версіями + CHANGELOG.md
+prompts/                   v1/, v2/, v3/, judge-v1/ + CHANGELOG.md
+ci/evals.yml               job GitHub Actions (не активний)
 eval/                      questions.jsonl, baseline.json, retrieval_bench.md, calibration.md
 tests/                     юніт-тести без мережі, БД і моделей
 ```

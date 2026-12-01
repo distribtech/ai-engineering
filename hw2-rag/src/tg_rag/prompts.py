@@ -1,4 +1,5 @@
-"""Промпти лежать у prompts/<назва>_<версія>.txt (версії й changelog — prompts/CHANGELOG.md).
+"""Промпти лежать у prompts/<версія>/<назва>.txt, судді — у prompts/judge-<версія>/ (як у курсі, уроки 8–9;
+changelog — prompts/CHANGELOG.md).
 
 Системні промпти статичні (без дат і змінних), щоб працював prompt caching провайдера."""
 
@@ -11,7 +12,7 @@ NO_ANSWER_MARKER = "НЕМАЄ_ВІДПОВІДІ"
 
 
 def load(name: str, version: str = PROMPT_VERSION) -> str:
-    text = (ROOT / "prompts" / f"{name}_{version}.txt").read_text(encoding="utf-8")
+    text = (ROOT / "prompts" / version / f"{name}.txt").read_text(encoding="utf-8")
     return text.replace("\\\n", "").strip()  # «\» у кінці рядка — перенесення лише для читабельності файлу
 
 
@@ -19,8 +20,9 @@ def load(name: str, version: str = PROMPT_VERSION) -> str:
 ANALYZE_VERSION = os.environ.get("ANALYZE_PROMPT_VERSION", "v3")
 ANALYZE_SYSTEM = load("analyze", ANALYZE_VERSION)
 ANSWER_SYSTEM = load("answer").replace("{marker}", NO_ANSWER_MARKER)
-JUDGE_SYSTEM = load("judge")
-CORRECT_SYSTEM = load("correct")
+JUDGE_VERSION = os.environ.get("JUDGE_PROMPT_VERSION", "judge-v1")
+JUDGE_SYSTEM = load("grounded", JUDGE_VERSION)  # faithfulness
+CORRECT_SYSTEM = load("correct", JUDGE_VERSION)
 STRICT_RETRY_NOTE = load("strict_retry")  # .format(numbers=..., marker=...)
 
 REFUSAL_OUT_OF_SCOPE = (

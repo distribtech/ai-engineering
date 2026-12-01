@@ -1,0 +1,3 @@
+[submodule "lectures/ai-engineeering-2"]
+	path = lectures/ai-engineeering-2
+	url = https://github.com/distribtech/ai-engineeering-2.git
