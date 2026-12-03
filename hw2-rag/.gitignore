@@ -1,8 +1,9 @@
-# сирі дані: у git документи всіх каналів «канал × місяць» і PDF; кеші (embeddings, маскування,
-# сторінки t.me) — ні
+# сирі дані: у git документи всіх каналів «канал × місяць», PDF і кеш embeddings bge-m3 (щоб CI
+# без GPU не рахував їх годину); кеш маскування і сторінки t.me — ні
 data/raw/*
 !data/raw/docs/
 !data/raw/pdf/
+!data/raw/emb_cache/
 .env
 .venv/
 __pycache__/

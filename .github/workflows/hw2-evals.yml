@@ -40,7 +40,7 @@ jobs:
   evals:
     needs: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     services:
       db:
         image: pgvector/pgvector:pg17
@@ -60,12 +60,6 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: hf-bge-m3-reranker-v2-m3
-      - name: Embeddings cache
-        uses: actions/cache@v6
-        with:
-          path: hw2-rag/data/raw/emb_cache
-          key: emb-${{ hashFiles('hw2-rag/data/manifest.jsonl', 'hw2-rag/data/pdf_manifest.json') }}
-          restore-keys: emb-
       - name: Corpus (докачати, чого бракує)
         run: |
           uv run python scripts/fetch_html.py --from-manifest
