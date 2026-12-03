@@ -9,7 +9,7 @@ db:
 install:
 	uv sync --group dev
 
-# ворожі документи й PDF уже в git; докачується звіт KSE (і ворожі сторінки, якщо документа немає)
+# сирі документи й PDF уже в git; скрипти докачують лише те, чого бракує
 corpus:
 	uv run python scripts/fetch_html.py --from-manifest
 	uv run python scripts/fetch_pdfs.py

@@ -31,21 +31,21 @@
 
 ### Сирі дані в репозиторії і персональні дані
 
-`data/raw/` у git (≈ 24 МБ): усі 18 документів ворожих каналів за три місяці
-(`data/raw/docs/<канал>_<YYYY-MM>.html`, sha256 збігається з manifest) і 6 аналітичних PDF
-(`data/raw/pdf/`). Не в git лише звіт KSE Foundation (18 МБ): `scripts/fetch_pdfs.py` качає його
-з сайту фонду.
+`data/raw/` у git (≈ 50 МБ): усі 36 документів «канал × місяць» обох сторін
+(`data/raw/docs/<канал>_<YYYY-MM>.html`, sha256 збігається з manifest) і всі 7 PDF
+(`data/raw/pdf/`). Це відкриті дані: публічні Telegram-канали й опубліковані звіти та статті.
+Не в git лише кеші (embeddings, відповіді моделі маскування, окремі сторінки t.me).
 
-Політика залежить від сторони каналу (`src/tg_rag/privacy.py`, перенесено з ДЗ1):
+Маскування стосується того, що бачить користувач системи, а не сирих файлів. Політика залежить від
+сторони каналу (`src/tg_rag/privacy.py`, перенесено з ДЗ1):
 
-- **ворожі канали** не маскуються (імена, підрозділи й реквізити — це і є результат розвідки), тому
-  їхній сирий HTML лежить у git як є;
+- **ворожі канали** не маскуються: імена, підрозділи й реквізити — це і є результат розвідки;
 - **дружні канали** маскуються до індексації (`rag mask`): регулярні вирази (картки, телефони у
   форматах +380/0XX і +7/8 9XX, e-mail, гаманці, @-акаунти, посилання на t.me, платіжні сервіси й
   профілі в соцмережах, «N бригада», «… напрямок», «позивний …») плюс сутності, які знайшла локальна
-  LLM (gemma4:31b через Ollama): люди, підрозділи, населені пункти, напрямки. Тому їхнього сирого
-  HTML у git немає — лише результат, `data/processed/friendly_posts.jsonl`; кеш відповідей моделі з
-  сирими іменами (`data/raw/mask_cache.jsonl`) теж ні.
+  LLM (gemma4:31b через Ollama): люди, підрозділи, населені пункти, напрямки. В індекс потрапляють
+  лише замасковані пости (`data/processed/friendly_posts.jsonl`), тож відповідь не може розкрити
+  того, що замасковано, а eval перевіряє витоки (`friendly_leaks`).
 
 Звіти eval (`eval/reports/`) і розмітка судді (`eval/labels.jsonl`) містять тексти фрагментів, тож
 вони теж поза git.
@@ -178,7 +178,7 @@ Claude Haiku 5.5 через OpenRouter, ціни з поля `usage.cost` від
 corpus.json                канали, сторони, період
 scripts/                   fetch_html.py, build_corpus.py, fetch_pdfs.py
 data/manifest.jsonl        документи «канал × місяць»; data/pdf_manifest.json — PDF
-data/raw/docs/, data/raw/pdf/  сирі ворожі документи і PDF (у git)
+data/raw/docs/, data/raw/pdf/  сирі документи всіх каналів і PDF (у git)
 data/processed/            замасковані дружні пости (у git)
 src/tg_rag/ingest/         telegram.py (HTML → пости), parse.py (PDF), dedup.py, mask.py, chunk.py, pipeline.py
 src/tg_rag/                normalize.py, retrieval.py, pipeline.py, verify.py, privacy.py, bench.py, api.py

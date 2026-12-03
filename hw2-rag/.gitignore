@@ -1,15 +1,8 @@
-# сирі дані: у git лише ворожі документи «канал × місяць» і PDF, крім великого звіту KSE (качається
-# scripts/fetch_pdfs.py). Дружні сирі тексти — ні: у git лише замасковані data/processed/.
+# сирі дані: у git документи всіх каналів «канал × місяць» і PDF; кеші (embeddings, маскування,
+# сторінки t.me) — ні
 data/raw/*
 !data/raw/docs/
 !data/raw/pdf/
-data/raw/docs/serhiyprytula_*
-data/raw/docs/prytulafoundation_*
-data/raw/docs/armyofdrones_*
-data/raw/docs/robert_magyar_*
-data/raw/docs/usf_army_*
-data/raw/docs/kiber_boroshno_*
-data/raw/pdf/kse_foundation_q1_2026.pdf
 .env
 .venv/
 __pycache__/
