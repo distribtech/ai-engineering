@@ -18,6 +18,7 @@ index:
 	uv run rag migrate
 	uv run rag ingest
 	uv run rag ingest --chunking fixed --no-pdf   # базова лінія для порівняння chunking
+	uv run rag export                             # data/chunks.jsonl
 
 bench:
 	uv run rag bench

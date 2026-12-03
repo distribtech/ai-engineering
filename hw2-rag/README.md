@@ -13,7 +13,7 @@
   → hybrid search (FTS + ідентифікатори + вектори, RRF) → bge-reranker-v2-m3
   → фільтри: сторона (група доступу), канал, період, формат → поріг «не знаю» → бюджет токенів
   → Claude Haiku 5.5 (OpenRouter), відповідь з [n] → перевірка чисел і ідентифікаторів
-  → evals з порогом (gate проти baseline)
+  → evals у CI з порогом (gate проти baseline)
 ```
 
 ## Корпус
@@ -28,6 +28,9 @@
 `data/manifest.jsonl` — по рядку на документ: сторона, період, кількість постів, id першого й
 останнього, сторінки t.me, з яких його зібрано, sha256 документа і sha256 вмісту.
 `data/pdf_manifest.json` — джерела PDF (URL, дата, спосіб отримання).
+`data/chunks.jsonl` — усі 3 089 chunk індексу з метаданими (документ, назва, сторона, канал, період,
+розділ, пост/сторінка, дата, URL поста, хеш документа й chunk, ідентифікатори), без embeddings;
+вивантажує `rag export`.
 
 ### Сирі дані в репозиторії і персональні дані
 
@@ -63,6 +66,7 @@ make run                  # БД → залежності → корпус → �
 
 ```bash
 uv run rag ingest                     # індекс (незмінені документи пропускаються)
+uv run rag export                     # data/chunks.jsonl з індексу
 uv run rag ask "Що передав фонд Притули в межах збору «Щелепи»?"
 uv run rag ask "..." --side hostile --channel uavdev --date-from 2026-09-01 --date-to 2026-09-30
 uv run rag ask "..." --no-llm         # лише пошук, без LLM
@@ -130,7 +134,7 @@ uv run uvicorn tg_rag.api:app --port 8780   # веб-чат з фільтрам�
   одна строга перегенерація, а потім відмова.
 - Резерв: якщо OpenRouter недоступний (мережа, 402/429/5xx), відповідає локальна модель Ollama.
 
-## Evals і gate
+## Evals і CI
 
 - `eval/questions.jsonl` — 33 питання: факти з ворожих і дружніх постів, PDF, пошук за точними
   назвами, фільтри періоду й каналу, **4 питання без відповіді в корпусі**, **пастки** (репост того
@@ -142,8 +146,10 @@ uv run uvicorn tg_rag.api:app --port 8780   # веб-чат з фільтрам�
   персональних даних** з дружніх каналів; «не знаю» там, де треба.
 - LLM-суддя: правильність проти еталона і **faithfulness** (кожне твердження проти процитованих
   фрагментів). Калібрування — `rag calibrate` на розмітці людини (див. REPORT).
-- Gate: `rag eval --gate` (входить у `make run`) падає, якщо метрика гірша за `eval/baseline.json`
-  понад допуск або кейс, що проходив, тепер не проходить.
+- CI: `.github/workflows/hw2-evals.yml` у корені репозиторію — на кожен push у `main` і PR, що
+  змінює `hw2-rag/`: тести, індекс з корпусу в git, lint тестсету, eval з LLM-суддею і gate — прогін
+  падає, якщо метрика гірша за `eval/baseline.json` понад допуск або кейс, що проходив, тепер не
+  проходить. Секрет `OPENROUTER_API_KEY`. Локально те саме — `make run` (`rag eval --gate`).
 
 ## Як це лягає на код курсу
 
@@ -162,7 +168,7 @@ uv run uvicorn tg_rag.api:app --port 8780   # веб-чат з фільтрам�
 | `starter/evals.py --lint`, `--judge --gate` | `rag lint`, `rag eval --gate` (суддя увімкнений за замовчуванням) |
 | `baseline.json`: `pass`, `pass_at_1`, `pass_all`, `judge`, `grounded`, `abstain`, `false_abstain`, `failed` | `eval/baseline.json`: `pass`, `pass_at_1`, `pass_all`, `correct_judge`, `faithfulness`, `correct_refusal_no_info`, `false_refusal`, `failed` |
 | `starter/check.py` (офлайн-перевірки без ключа) | `tests/` (`pytest`, без мережі, БД і моделей) |
-| `ci/evals.yml` | `ci/evals.yml` (так само не активний; локально — `make run`) |
+| `ci/evals.yml` | `../.github/workflows/hw2-evals.yml` (активний; локально — `make run`) |
 | `requirements.txt`, `.env.example` | `requirements.txt` (`pip install -r`) або `uv sync`; `.env.example` |
 
 ## Вартість
@@ -178,12 +184,12 @@ Claude Haiku 5.5 через OpenRouter, ціни з поля `usage.cost` від
 corpus.json                канали, сторони, період
 scripts/                   fetch_html.py, build_corpus.py, fetch_pdfs.py
 data/manifest.jsonl        документи «канал × місяць»; data/pdf_manifest.json — PDF
+data/chunks.jsonl          chunk з метаданими (rag export)
 data/raw/docs/, data/raw/pdf/  сирі документи всіх каналів і PDF (у git)
 data/processed/            замасковані дружні пости (у git)
 src/tg_rag/ingest/         telegram.py (HTML → пости), parse.py (PDF), dedup.py, mask.py, chunk.py, pipeline.py
 src/tg_rag/                normalize.py, retrieval.py, pipeline.py, verify.py, privacy.py, bench.py, api.py
 prompts/                   v1/, v2/, v3/, judge-v1/ + CHANGELOG.md
-ci/evals.yml               job GitHub Actions (не активний)
 eval/                      questions.jsonl, baseline.json, retrieval_bench.md, calibration.md
 tests/                     юніт-тести без мережі, БД і моделей
 ```

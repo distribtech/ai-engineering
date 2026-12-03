@@ -1,4 +1,4 @@
-"""CLI: rag migrate | mask | ingest | ask | bench | eval | lint | summary | gate | calibrate."""
+"""CLI: rag migrate | mask | ingest | export | ask | bench | eval | lint | summary | gate | calibrate."""
 
 import asyncio
 import json
@@ -43,6 +43,31 @@ def ingest(force: bool = False,
         ocr = f", OCR стор.: {st.ocr_pages} (відхилено {st.ocr_rejected})" if st.ocr_pages else ""
         typer.echo(f"{st.status:9} {st.doc_key} v{st.version}: {st.pages} пост./стор., {st.chunks} chunk{ocr}")
     typer.echo(f"дедуплікація: {json.dumps(dd, ensure_ascii=False)}")
+
+
+@app.command()
+def export(out: Path = typer.Option(Path("data/chunks.jsonl")),
+           chunking: str = typer.Option("post", help="post (пости + розділи PDF) | fixed")) -> None:
+    """Вивантажити активні chunk з метаданими в JSONL (без embeddings): файл чанків ДЗ, крок 1."""
+    from .db import connection
+
+    sql = """SELECT d.doc_key, d.title, d.format, d.side, d.channel, d.period, d.source_url,
+                    d.content_hash AS doc_hash, d.version, c.chunk_index, c.chunk_type, c.section_title,
+                    c.page_from, c.page_to, c.post_date, c.post_url, c.articles_norm, c.content_hash, c.content
+             FROM chunks c JOIN documents d ON d.id = c.document_id
+             WHERE d.is_active AND d.chunking = ANY(%s)
+             ORDER BY d.doc_key, c.chunk_index"""
+    n = 0
+    with connection() as conn, conn.cursor() as cur, out.open("w", encoding="utf-8") as f:
+        cur.execute(sql, (["post", "section"] if chunking == "post" else [chunking],))
+        for row in cur:
+            d = dict(row)
+            d["chunk_id"] = f"{d['doc_key']}#{d['chunk_index']}"
+            d["post_date"] = str(d["post_date"]) if d["post_date"] else None
+            d["ids"] = d.pop("articles_norm")
+            f.write(json.dumps({"chunk_id": d.pop("chunk_id"), **d}, ensure_ascii=False) + "\n")
+            n += 1
+    typer.echo(f"{out}: {n} chunk")
 
 
 @app.command()
