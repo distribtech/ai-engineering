@@ -9,7 +9,7 @@ db:
 install:
 	uv sync --group dev
 
-# ворожі сторінки t.me за manifest + PDF за pdf_manifest; дружні вже замасковані в data/processed
+# ворожі документи й PDF уже в git; докачується звіт KSE (і ворожі сторінки, якщо документа немає)
 corpus:
 	uv run python scripts/fetch_html.py --from-manifest
 	uv run python scripts/fetch_pdfs.py

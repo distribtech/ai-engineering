@@ -79,7 +79,7 @@ def from_manifest() -> int:
     n = 0
     for line in (ROOT / "data" / "manifest.jsonl").read_text().splitlines():
         m = json.loads(line)
-        if m["side"] != "hostile":
+        if m["side"] != "hostile" or (ROOT / m["path"]).exists():  # документ уже в git
             continue
         for page in m["source_pages"]:
             path = OUT / m["channel"] / page
