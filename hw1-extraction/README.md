@@ -85,7 +85,7 @@ python app/server.py            # http://127.0.0.1:8765
 ```
 
 **Що буде одразу, а що треба доставити**
-- **Пости каналів** є в git у вигляді `data/<канал>_clean.jsonl`. Сирих файлів `data/raw/` у git немає, і сервер тоді читає clean-версії. Кнопка «Оновити» докачує нові пости від найновішого збереженого.
+- **Пости каналів** є в git у вигляді `data/<канал>_clean.jsonl`. Сирі файли `data/raw/<канал>.jsonl` (≈ 31 МБ, той самий період, що й clean) теж у git; без них сервер читає clean-версії. Кнопка «Оновити» докачує нові пости від найновішого збереженого.
 - **Golden set, прогони (`results/runs.jsonl`), промпти** є в git.
 - **Ollama з моделлю треба поставити окремо:** https://ollama.com/download, потім `ollama pull qwen3:8b` (5,2 GB). Їй потрібна відеокарта з ~6 GB пам'яті. Без неї модель працюватиме на процесорі в рази повільніше: тоді візьміть меншу, наприклад `qwen3:4b`, і пропишіть її в `.env`.
 - **Адреса Ollama** береться з `OLLAMA_URL`, потім з `OLLAMA_HOST`, інакше `http://127.0.0.1:11434` (стандартний порт). Щоб змінити модель чи адресу, скопіюйте `.env.example` у `.env`.
@@ -119,7 +119,7 @@ python scripts/scrape_telegram.py <канал> --clean-only     # → data/<ка
 
 Увага: `cp` **замінює** наявний `data/raw/<канал>.jsonl` і `data/<канал>_clean.jsonl`. Якщо в TG Collector завантажено менший період, старіші пости з ДЗ зникнуть.
 
-`output/` і `data/raw/` у git не потрапляють. Детально — [`tools/tg-collector/README.md`](../tools/tg-collector/README.md).
+`output/` у git не потрапляє; `data/raw/` — у git (відкриті дані публічних каналів). Детально — [`tools/tg-collector/README.md`](../tools/tg-collector/README.md).
 
 ## Збір даних: `scripts/scrape_telegram.py`
 
@@ -158,7 +158,7 @@ python scripts/scrape_telegram.py signalman_diary --min-chars 200 --delay 2
 
 | Файл | Вміст | У git? |
 |---|---|---|
-| `data/raw/<channel>.jsonl` | усі пости як є, включно з постами без тексту | ❌ ні (`.gitignore`) |
+| `data/raw/<channel>.jsonl` | усі пости як є, включно з постами без тексту | ✅ так |
 | `data/<channel>_clean.jsonl` | пости з текстом, персональні дані замінено мітками | ✅ так |
 
 Формат: один JSON-об'єкт на рядок (JSONL), пости відсортовані від старих до нових.
@@ -276,7 +276,7 @@ python scripts/scrape_telegram.py military_engineer --update
 |---|---|
 | `data/channels.json` | список каналів і галочки (створюється при першому запуску) |
 | `data/state.json` | коли й з яким результатом оновлювали кожен канал |
-| `data/raw/<канал>.jsonl` | сирі пости (не в git) |
+| `data/raw/<канал>.jsonl` | сирі пости (у git) |
 | `data/<канал>_clean.jsonl` | ті самі пости з масками персональних даних |
 
 ### Обмеження
@@ -754,7 +754,7 @@ hw1-extraction/
 ├── schema.json              # JSON Schema, згенерована з src/schema.py
 ├── schema_v3.json           # JSON Schema v3, згенерована з src/schema_v3.py
 ├── data/
-│   ├── raw/                 # сирі дані, не в git
+│   ├── raw/                 # сирі дані (у git)
 │   ├── signalman_diary_clean.jsonl
 │   ├── signalman_diary_articles.jsonl  # статті за посиланнями
 │   ├── <channel>_clean.jsonl           # ще 8 каналів OSINT-набору

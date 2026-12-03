@@ -15,7 +15,7 @@
 ## Дані ДЗ1
 - Джерело: публічні Telegram-канали російських волонтерів, які постачають техніку армії (OSINT). Пости збираються з веб-версії `t.me/s/<канал>`, без акаунта.
 - Канали: `data/channels.json` (`signalman_diary` + 8 знайдених «сніжним комом»: `ghost_of_novorossia`, `military_engineer`, `reihatori`, `surf_noise1`, `makers2fron`, `vrachivyneodni_channel`, `interbrigady2022`, `ekipadobrovolec`).
-- `data/raw/` (сирі пости) і `data/corpus.jsonl` — **не в git**. У git є `data/<канал>_clean.jsonl`: ті самі пости з масками PII (`[PHONE]`, `[CARD]`, `[WALLET]`, `[USER]`, `[TG_LINK]`, `[PAY_LINK]`, `[EMAIL]`). Якщо `data/raw/` немає, код читає clean-файли.
+- `data/raw/` (сирі пости, з 03.12 у git) — є; `data/corpus.jsonl` — **не в git**. У git є `data/<канал>_clean.jsonl`: ті самі пости з масками PII (`[PHONE]`, `[CARD]`, `[WALLET]`, `[USER]`, `[TG_LINK]`, `[PAY_LINK]`, `[EMAIL]`). Якщо `data/raw/` немає, код читає clean-файли.
 - Робочий набір: `data/dataset.jsonl` (30 постів з `signalman_diary`, відбір у `scripts/select_dataset.py`).
 - Golden set: `data/golden.json`, 10 постів, **усі перевірені людиною** (`status: reviewed`, рішення в `reviewer_notes`).
 
