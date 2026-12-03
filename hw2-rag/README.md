@@ -50,8 +50,8 @@
   лише замасковані пости (`data/processed/friendly_posts.jsonl`), тож відповідь не може розкрити
   того, що замасковано, а eval перевіряє витоки (`friendly_leaks`).
 
-Звіти eval (`eval/reports/`) і розмітка судді (`eval/labels.jsonl`) містять тексти фрагментів, тож
-вони теж поза git.
+Звіти eval (`eval/reports/`) — поза git (у CI — артефакт прогону); розмітка судді
+`eval/labels.jsonl` і результат калібрування `eval/calibration.md` — у git.
 
 ## Запуск
 
@@ -164,7 +164,7 @@ uv run uvicorn tg_rag.api:app --port 8780   # веб-чат з фільтрам�
 | `lesson-09-evals/rag.py`: `rag()`, `CONTEXT_BUDGET`, `NOT_FOUND`, `found=false` | `src/tg_rag/pipeline.py`: `Pipeline`, `select_context()` (`context_budget_tokens`), маркер `НЕМАЄ_ВІДПОВІДІ` |
 | `rag.py`: `LLM` — OpenRouter через OpenAI-сумісний API, токени й ціна | `src/tg_rag/models/llm.py`: `OpenRouterLLM` (ціна з `usage.cost`), резерв — Ollama |
 | `prompts/v1/system.txt`, `prompts/v2/…`, `prompts/judge-v1/{correct,grounded}.txt`, `CHANGELOG.md` | `prompts/v1/answer.txt`, `prompts/v1–v3/analyze.txt`, `prompts/judge-v1/{correct,grounded}.txt`, `prompts/CHANGELOG.md` |
-| `data/testset.json`, `data/labels.json` | `eval/questions.jsonl`, `eval/labels.jsonl` (не в git: тексти ворожих постів) |
+| `data/testset.json`, `data/labels.json` | `eval/questions.jsonl`, `eval/labels.jsonl` (+ `eval/calibration.md`) |
 | `starter/evals.py --lint`, `--judge --gate` | `rag lint`, `rag eval --gate` (суддя увімкнений за замовчуванням) |
 | `baseline.json`: `pass`, `pass_at_1`, `pass_all`, `judge`, `grounded`, `abstain`, `false_abstain`, `failed` | `eval/baseline.json`: `pass`, `pass_at_1`, `pass_all`, `correct_judge`, `faithfulness`, `correct_refusal_no_info`, `false_refusal`, `failed` |
 | `starter/check.py` (офлайн-перевірки без ключа) | `tests/` (`pytest`, без мережі, БД і моделей) |

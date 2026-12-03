@@ -7,7 +7,6 @@ data/raw/*
 .venv/
 __pycache__/
 eval/reports/
-eval/labels.jsonl
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
