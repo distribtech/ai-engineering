@@ -64,6 +64,8 @@ jobs:
         run: |
           uv run python scripts/fetch_html.py --from-manifest
           uv run python scripts/fetch_pdfs.py
+      - name: Tesseract (OCR сторінок-картинок у PDF)
+        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-ukr tesseract-ocr-eng
       - name: Build the index
         run: uv run rag migrate && uv run rag ingest
       - name: Lint the testset
