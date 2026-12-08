@@ -1,0 +1,7 @@
+# те саме, що pyproject.toml, для pip: python3.12 -m venv .venv && pip install -r requirements.txt
+-e ../hw2-rag
+mcp>=2.3
+openai>=1.40
+python-dotenv>=1.0
+pydantic>=2.8
+pytest>=8

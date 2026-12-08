@@ -1,0 +1,24 @@
+[project]
+name = "osint-agent"
+version = "0.1.0"
+description = "Агент над корпусом ДЗ2 з інструментами, MCP-сервером, пам'яттю і feedback: ДЗ3 курсу AI Engineering"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "tg-rag",
+    "mcp>=2.3",
+    "openai>=1.40",
+    "python-dotenv>=1.0",
+    "pydantic>=2.8",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+tg-rag = { path = "../hw2-rag", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
