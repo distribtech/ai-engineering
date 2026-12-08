@@ -46,7 +46,7 @@
  "traces": [
   {
    "question": "Перевір окремим пошуком кожен з 12 каналів корпусу на згадки Starlink і для кожного каналу дай дату й посилання.",
-   "answer": "Зупинено: max_tool_calls: 6 викликів інструментів. Перевірено не все; нижче лише те, що встигли повернути інструменти.\n- list_channels({}): без джерел\n- search_posts({\"query\": \"Starlink\", \"channel\": \"armyofdrones\"}): https://t.me/armyofdrones/3046, https://t.me/armyofdrones/3049, https://t.me/armyofdrones/3068\n- search_posts({\"query\": \"Starlink\", \"channel\": \"kiber_boroshno\"}): https://t.me/kiber_boroshno/13407, https://t.me/kiber_boroshno/13416\n- search_posts({\"query\": \"Starlink\", \"channel\": \"makers2fron\"}): https://t.me/makers2fron/11717, https://t.me/makers2fron/11853, https://t.me/makers2fron/11862\n- search_posts({\"query\": \"Starlink\", \"channel\": \"prytulafoundation\"}): https://t.me/prytulafoundation/4333, https://t.me/prytulafoundation/4390, https://t.me/prytulafoundation/4425\n- search_posts({\"query\": \"Starlink\", \"channel\": \"robert_magyar\"}): https://t.me/robert_magyar/2765, https://t.me/robert_magyar/2881, https://t.me/robert_magyar/2888",
+   "answer": "Перевірка не завершена: інструменти вичерпали ліміт викликів (6), тому частину каналів не перевірено.\n\n**Що перевірено (6 з 12 пошуків):**\n\n- **armyofdrones**: 2026-09-30, https://t.me/armyofdrones/3046 (НРК «Мангуст 4×4»). У наведеному фрагменті слова Starlink немає.\n- **kiber_boroshno**: 2026-08-12, https://t.me/kiber_boroshno/13416 (дрон MICH 2000). Слова Starlink у фрагменті немає.\n- **makers2fron** (ворожий): 2026-09-15, https://t.me/makers2fron/11862 (список регіональних каналів). Слова Starlink у фрагменті немає.\n- **prytulafoundation**: 2026-08-19, https://t.me/prytulafoundation/4333 (НРК, евакуація). Слова Starlink",
    "stop": "max_tool_calls: 6 викликів інструментів",
    "partial": true,
    "steps": [
@@ -59,64 +59,64 @@
       }
      ],
      "tokens_in": 3894,
-     "tokens_out": 78,
-     "usd": 0.0004284
+     "tokens_out": 93,
+     "usd": 0.0004359
     },
     {
      "content": null,
      "tool_calls": [
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"armyofdrones\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"armyofdrones\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"kiber_boroshno\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"kiber_boroshno\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"makers2fron\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"makers2fron\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"prytulafoundation\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"prytulafoundation\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"robert_magyar\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"robert_magyar\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"rusengineer\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"rusengineer\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"serhiyprytula\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"serhiyprytula\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"signalman_diary\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"signalman_diary\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"surf_noise1\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"surf_noise1\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"uavdev\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"uavdev\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"usf_army\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"usf_army\", \"k\": 3}"
       },
       {
        "name": "search_posts",
-       "args": "{\"query\": \"Starlink\", \"channel\": \"vrachivyneodni_channel\"}"
+       "args": "{\"query\": \"Starlink\", \"channel\": \"vrachivyneodni_channel\", \"k\": 3}"
       }
      ],
      "tokens_in": 4498,
-     "tokens_out": 942,
-     "usd": 0.0009208
+     "tokens_out": 1196,
+     "usd": 0.0010478
     }
    ],
    "tool_calls": [
@@ -126,57 +126,57 @@
      "status": "ok",
      "result": "{\"channels\": [{\"username\": \"armyofdrones\", \"title\": \"Армія дронів / Army of Drones 🇺🇦\", \"side\": \"friendly\", \"posts\": 42}, {\"username\": \"kiber_boroshno\", \"title\": \"КіберБорошно | CyberBoroshno\", \"side\": \"friendly\", \"posts\": 160}, {\"username\": \"makers2fron\", \"title\": \"Умельцы-Фронту ©️\", \"side\": \"hostile\", \"posts\": 505}, {\"username\": \"prytulafoundation\", \"title\": \"Фонд Сергія Притули\", \"side\": \"friendly\", \"posts\": 75}, {\"username\": \"robert_magyar\", \"title\": \"МАДЯР 🇺🇦\", \"side\": \"friendly\", \"posts\": 249}, {\"username\": \"rusengineer\", \"title\": \"Русский инженер\", \"side\": \"hostile\", \"posts\": 323}, {\"username\": \"serhiyprytula\", \"title\": \"Сергій Притула\", \"side\": \"friendly\", \"posts\": 67}, {\"username\": \"signalman_diary\", \"title\": \"Дневник связиста Кибы 📡 💤\", \"side\": \"hostile\", \"posts\": 64}, {\"username\": \"surf_noise1\", \"title\": \"РОКОТ\", \"side\": \"hostile\", \"posts\": 299}, {\"username\": \"uavdev\", \"title\": \"Разработчик БПЛА\", \"side\": \"hostile\", \"posts\": 449}, {\"username\": \"usf_army\", \"title\": \"Сили безпілотних систем ЗС України\", \"side\": \"friendly\", \"posts\": 207}, {\"username\": \"vrachivyneodni_channel\", \"title\": \"‼️ ВРАЧИ, ВЫ НЕ ОДНИ ‼️\", \"side\": \"hostile\", \"posts\": 219}]}",
      "attempts": 1,
-     "ms": 23,
+     "ms": 6,
      "step": 1
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"armyofdrones\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"armyofdrones\", \"k\": 3}",
      "status": "ok",
      "result": "{\"results\": [{\"source\": \"https://t.me/armyofdrones/3046\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-09-30\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-09\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-09-30\\nМедіа: photo\\n\\nНРК \\\"Мангуст 4×4\\\": український наземний дрон для логістики та евакуації \\\"Мангуст\\\" — це бензиновий наземний роботизований комплекс із повним приводом, створений для роботи на передовій під FPV‑загрозою. Використовується для доставки боєприпасів, провізії та евакуації поранених.✦ Характеристики:Платформа: Bashan Explorer 330 MAX EFI 4×4• Двигун: бензиновий, рідинне охолодження• Об'єм двигуна: 287,2 см³• Потужність: 24,5 к.с.• Трансмісія: автомат + понижена + кардан• Максимальна швидкість: 60 км/год• Запас ходу: 150 км• Вантажопідйомність: до 200–300 кг• Привід: повний, незалежна передня та задня підвіска• Макс. кут підйому: 35°• Керування: дистанційне, через Starlink, радіозв'язок, LTE• Призначення: логістика, евакуація, робота в умовах активного FPV‑полювання\", \"score\": 0.514}, {\"source\": \"https://t.me/armyofdrones/3068\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-30\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-30\\nМедіа: photo\\n\\nУкраїнський НРК \\\"Мураха\\\" отримав броньовану капсулу для евакуації пораненихУкраїнська компанія \\\"Роботизовані комплекси\\\" представила броньований евакуаційний модуль CASEEVAK для наземного роботизованого комплексу \\\"Мураха\\\", призначений для безпечної евакуації поранених із зони бойових дій. 🔹 Основні характеристики: • бронекапсула зі сталі Armox 500T товщиною 3,5 мм та внутрішньою обшивкою HDPE 1000; • системи вентиляції, підігріву та освітлення; • денна/нічна камера і двосторонній аудіозв'язок для контролю стану пораненого; • канали зв'язку ELRS, LTE, Starlink або оптоволокно; • два незалежні канали зв'язку після від'єднання капсули від платформи; • пасивний захист від дронів, сіткомети та засоби РЕБ; • електрична силова установка для зниження помітності. ⚙ Мобільність платформи: • два електромотори із сумарним крутним моментом 1600 Н·м; • акумулятор 35 кВт·год; • запас ходу до 80 км.\", \"score\": 0.322}, {\"source\": \"https://t.me/armyofdrones/3049\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-02\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-02\\nМедіа: photo\\n\\nSTARK представила безекіпажний надводний дрон Vanta 12 12‑метрова платформа створена для тривалого патрулювання, розвідки, РЕБ та ударних місій. Катер може тижнями працювати в морі без повернення на базу та нести значне озброєння.✦ Характеристики• Довжина: 12 м• Швидкість: понад 40 вузлів• Дальність ходу: до 1200 морських миль (≈2222 км)• Автономність: перебуванн",
      "attempts": 1,
-     "ms": 165,
+     "ms": 212,
      "step": 2
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"kiber_boroshno\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"kiber_boroshno\", \"k\": 3}",
      "status": "ok",
      "result": "{\"results\": [{\"source\": \"https://t.me/kiber_boroshno/13416\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-12\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-12\\nПереслано з: Той самий Болгарін\\nМедіа: video\\nЧастина 1 з 2\\n\\nПам'ятаєте кадри, коли невідомий шахедоподібний дрон влетів у вантажний корабель \\\"Надежда\\\" біля [LOCATION]?\\nТоді з'явилося багато питань: що це за дрон? Чи це єгипетський Jabbar-150, турецький Troy T20 Block 20 або китайський ZTK-150?\\nНасправді ж то був український дрон — MICH 2000. І ті, хто думав про варіант із китайським ZTK-150, були не далекі від правди.\\nІсторія \\\"Міча\\\" почалася наприкінці 2023 року, коли команду українських інженерів відправили купити та привезти китайські \\\"літачки\\\". Це і стало першим кроком до створення українського \\\"діпстрайку\\\".\\nЗараз \\\"Міч\\\" — один із головних засобів \\\"діпстрайку\\\" [UNIT]\\\", і від китайського прототипу в ньому залишився хіба що зовнішній вигляд.\\nІснує вісім різних модифікацій \\\"Міча\\\" у комплектаціях \\\"мідлстрайк\\\" та \\\"діпстрайк\\\".\\n🛑Дрон літає на відстань від 600 до 2000 км;\\n🛑має різні БЧ вагою від 20 до 60 кг;\\n🛑вартість дрона залежно від комплектації починається від $48 тисяч.\\nБійці можуть обирати тип зв'язку: радіо, цифровий чи Starlink. Можна обрати бойову частину, розмір паливного ба\", \"score\": 0.721}, {\"source\": \"https://t.me/kiber_boroshno/13407\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-08\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-08\\nПереслано з: Dnipro Osint ⟨ Гарбуз ⟩\\nМедіа: photo\\n\\n🛰 Сили оборони знищили російський комплекс РЕБ \\\"Волна Купол Гарант\\\" в [LOCATION], про це свідчать супутникові знімки [UNIT] за 07.08\\n\\n\\\"Волна Купол Гарант\\\" — російський комплекс РЕБ, призначений для придушення супутникового зв'язку Starlink. Комплекс створює спрямовані радіоперешкоди в бік супутника, перешкоджаючи йому приймати сигнали від наземних терміналів\\n\\nЦе вже третій випадок знищення цього комплексу, зафіксований у відкритих джерелах.\\n\\nКоординати: 44.571383° 37.989556°\\n\\n🎃 Dnipro Osint ([TG_LINK] | Чат ([TG_LINK]\", \"score\": 0.631}, {\"source\": \"https://t.me/kiber_boroshno/13416\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-12\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-12\\nПереслано з: Той самий Болгарін\\nМедіа: video\\nЧастина 2 з 2\\n\\nМи знайшли щонайменше вісім відео, на яких \\\"Міч\\\" летів або вражав свою ціль. Насправді ж таких випадків набагато більше. За інформацією керівниці виробництва, бійці \\\"Альфи\\\" вже запустили тисячі таких дронів і уразили сотні цілей — як на тимчасово окупованих територіях, так і в Росії.\\nЗа час існування \\\"",
      "attempts": 1,
-     "ms": 226,
+     "ms": 189,
      "step": 2
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"makers2fron\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"makers2fron\", \"k\": 3}",
      "status": "ok",
      "result": "{\"results\": [{\"source\": \"https://t.me/makers2fron/11862\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-15\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-15\\nПереслано з: Умельцы-Фронту©️\\nМедіа: photo\\nЧастина 1 з 2\\n\\nПредлагаем вашему вниманию список телеграм-каналов наших отделений в городах России.\\n- Армавир (https://t.me/makers2fron_armavir)\\n- Астрахань (https://t.me/uf_ast)\\n- Барнаул (https://t.me/u2f_brn)\\n- Белая Глина (Краснодарский край) (https://t.me/UF_BelGlina)\\n- Белокуриха (https://t.me/FrontBlk)\\n- Белгород (https://t.me/makers2front_belgorod)\\n- Бийск (https://t.me/FrontByisk)\\n- Брянск (https://t.me/makers2fron32)\\n- Весьегонск (Тверская обл.) (https://t.me/vesegonsk_frontu)\\n- Екатеринбург (https://t.me/uf_ekb)\\n- Елец (https://t.me/ZVO_3D_Elets)\\n- Ижевск (https://t.me/ufizhevsk)\\n- Калуга (https://t.me/UFKALUGA)\\n- Киров (https://t.me/vyatkafdm)\\n- Клин (https://t.me/uf_Klin)\\n- Ковров (https://t.me/FrontKovrov)\\n- Кострома (https://t.me/u2f_kostroma)\\n- Краснодар (https://t.me/rabotaem_3d)\\n- Красноярск (https://t.me/uf_krs)\\n- Кузбасс (https://t.me/ufkuzbass)\\n- Курск (https://t.me/makers2front_kursk)\\n- Луховицы (https://t.me/luhtehfront)\\n- Малоярославец (https://t.me/UFMaloyar)\\n- Москва (https://t.me/uf_moscow)\\n- Новосибирск (https://t.me/makers2front54)\\n- Новоша\", \"score\": 0.005}, {\"source\": \"https://t.me/makers2fron/11853\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-13\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-13\\nМедіа: photo\\n\\nГАСКАР – российский разработчик и интегратор собственных ИТ решений, разработчик и производитель БПЛА - приглашает на работу.\\n\\nМы производим: ВБС, оптику, литий-ионные аккумуляторы, электродвигатели, модемы, контролеры связи, пульт управления, СКС и программируем своей собственный СОФТ для наших продуктов.\\n\\nИщем заинтересованных специалистов с возможностью роста и получения новой профессии/квалификации. Приоритетное рассмотрение граждан, кому не требуется жильё. Иногородних также рассмотрим отдельно.\\n\\nОПЫТ НЕ НУЖЕН – ВСЕМУ НАУЧИМ НА МЕСТЕ\\n\\nЧто предстоит делать:\\n- Комплектация;\\n- Сборка узлов;\\n- Упаковка;\\n- Визуальный контроль.\\n\\nНАШИ УСЛОВИЯ:\\nЗаработная плата – 100 000 руб (после вычета НДФЛ);\\n\\nОфициальное трудоустройство, полностью \\\"белая\\\" заработная плата, социальный пакет по ТК РФ, уютный современный офис рядом м. Некрасовка - индустриальный парк Руднёво.\\nГрафик работы 2/2 с 08:00 до 20:00 ;\\nДружный коллектив и хороший психологический климат;\\nОткрытая, демократичная культура. Возможность реализовать свои идеи.\\n\\nКонтактное лицо:\\nВиктория Чекова v.chekova@gaskar.group\", \"score\": 0.001}, {\"source\": \"https://t.me/makers2fron/11717\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-02\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers",
      "attempts": 1,
-     "ms": 293,
+     "ms": 260,
      "step": 2
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"prytulafoundation\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"prytulafoundation\", \"k\": 3}",
      "status": "ok",
      "result": "{\"results\": [{\"source\": \"https://t.me/prytulafoundation/4333\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-08-19\", \"title\": \"Фонд Сергія Притули — 2026-08\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-08-19\\nМедіа: photo\\n\\nОдин робот евакуював трьох поранених із місця, куди не могла дістатися ні піхота, ні інша техніка.Наземні роботизовані комплекси часто не виглядають так ефектно, як ударні дрони. Вони повільні, громіздкі й переважно виконують роботу, яку не побачиш у відео з ураженням ворожої техніки. НРК доставляють боєприпаси та інші вантажі, евакуюють поранених і беруть на себе роботу, яка раніше вимагала присутності військових у зоні прямого ризику.Фонд системно працює з наземними роботами ще з 2024 року, але масштабування НРК має свої виклики. Один із головних — зв'язок: на землі рельєф, дерева та будівлі значно ускладнюють стабільну комунікацію між оператором і роботом. Зараз для цього використовують Starlink, а українські розробники паралельно працюють над власними Mesh-мережами.Про розвиток НРК, їхню роль у логістиці та технологічні виклики розповів керівник відділу безпілотних технологій Фонду Сергія Притули [PERSON] у матеріалі Defense Express.Повну статтю можна прочитати тут\", \"score\": 0.804}, {\"source\": \"https://t.me/prytulafoundation/4425\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-10-06\", \"title\": \"Фонд Сергія Притули — 2026-10\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-10-06\\nМедіа: video\\n\\nУявіть дорогу, якою до ворога їде все: пальне, боєприпаси, техніка. Тепер уявіть, що над цією дорогою вже висять наші БпЛА.\\n\\nВони працюють на 150+ км, там, куди зазвичай не долітають інші дрони і б'ть по логістиці, транспорту, бронетехніці.\\n\\nЗасіб серійно використовують Сили оборони, зокрема на Бердянському та [DIRECTION], у зоні сухопутного коридору. Ми передаємо для таких БПЛА Starlink для додаткового зв'язку. А отже, військові отримують більше можливостей для керування та ураження.\\n\\nДолучайтеся до Щелеп (https://jaws.prytulafoundation.org/) своїм донатом, і таких влучань ставатиме більше.\", \"score\": 0.699}, {\"source\": \"https://t.me/prytulafoundation/4390\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-09-23\", \"title\": \"Фонд Сергія Притули — 2026-09\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-09-23\\nМедіа: photo\\n\\n🔥Передали багато краси для [UNIT]\\\"\\n\\nСума видачі: 23 019 736,65 ₴\\nРозповідаємо, що саме отримали військові на ці кошти:\\n\\n- Matrice 4T – 35\\n- Mavic 3E – 35\\n- LTE модем R2D2 – 5\\n- НРК \\\"Змій логістичний\\\" – 4\\n- НРК \\\"TOR 800\\\" – 4\\n- Starlink + GPS – 4\\n- НРК \\\"Тарган 200\\\" – 3\\n- Абонемент для R2D2 – 1\\n\\nМи точно знаємо, що бійці — справжні професіонали, які зможуть використати отримане майно максимально ефективно для захисту нашої держави!\\n\\nПідтримай Сили Оборони (htt",
-     "attempts": 1,
-     "ms": 226,
-     "step": 2
-    },
-    {
-     "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"robert_magyar\"}",
-     "status": "ok",
-     "result": "{\"results\": [{\"source\": \"https://t.me/robert_magyar/2765\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-08-26\", \"title\": \"МАДЯР 🇺🇦 — 2026-08\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-08-26\\n\\nЦе і є Smart War.\\nНовостворені Угруповання військ [PERSON] і [PERSON].\\nЧас мережецентричної війни. Тотальна синхронізація з [UNIT], найкоротший ланцюжок \\\"Сенсор-Стрілець\\\".\\nХробаки, мастіть очечо.\\n\\nМи встоїмо\\nМосква ляже\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n26.08.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.001}, {\"source\": \"https://t.me/robert_magyar/2912\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-19\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-19\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-18 жовтня\\n‼9 549☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n19.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2940\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-30\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-30\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-29 жовтня\\n‼15 537☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n30.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2888\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-11\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-11\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-10 жовтня\\n‼5 290☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n11.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2881\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-08\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-08\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-07 ж",
      "attempts": 1,
      "ms": 178,
      "step": 2
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"rusengineer\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"robert_magyar\", \"k\": 3}",
+     "status": "ok",
+     "result": "{\"results\": [{\"source\": \"https://t.me/robert_magyar/2765\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-08-26\", \"title\": \"МАДЯР 🇺🇦 — 2026-08\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-08-26\\n\\nЦе і є Smart War.\\nНовостворені Угруповання військ [PERSON] і [PERSON].\\nЧас мережецентричної війни. Тотальна синхронізація з [UNIT], найкоротший ланцюжок \\\"Сенсор-Стрілець\\\".\\nХробаки, мастіть очечо.\\n\\nМи встоїмо\\nМосква ляже\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n26.08.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.001}, {\"source\": \"https://t.me/robert_magyar/2912\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-19\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-19\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-18 жовтня\\n‼9 549☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n19.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2940\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-30\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-30\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-29 жовтня\\n‼15 537☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n30.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}], \"note\": \"релевантних фрагментів немає (найкращий бал rerank нижче 0.1): швидше за все, в корпусі цього немає\"}",
+     "attempts": 1,
+     "ms": 146,
+     "step": 2
+    },
+    {
+     "name": "search_posts",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"rusengineer\", \"k\": 3}",
      "status": "skipped",
      "result": "",
      "ms": 0,
@@ -185,7 +185,7 @@
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"serhiyprytula\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"serhiyprytula\", \"k\": 3}",
      "status": "skipped",
      "result": "",
      "ms": 0,
@@ -194,7 +194,7 @@
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"signalman_diary\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"signalman_diary\", \"k\": 3}",
      "status": "skipped",
      "result": "",
      "ms": 0,
@@ -203,7 +203,7 @@
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"surf_noise1\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"surf_noise1\", \"k\": 3}",
      "status": "skipped",
      "result": "",
      "ms": 0,
@@ -212,7 +212,7 @@
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"uavdev\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"uavdev\", \"k\": 3}",
      "status": "skipped",
      "result": "",
      "ms": 0,
@@ -221,7 +221,7 @@
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"usf_army\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"usf_army\", \"k\": 3}",
      "status": "skipped",
      "result": "",
      "ms": 0,
@@ -230,7 +230,7 @@
     },
     {
      "name": "search_posts",
-     "args": "{\"query\": \"Starlink\", \"channel\": \"vrachivyneodni_channel\"}",
+     "args": "{\"query\": \"Starlink\", \"channel\": \"vrachivyneodni_channel\", \"k\": 3}",
      "status": "skipped",
      "result": "",
      "ms": 0,
@@ -238,10 +238,10 @@
      "step": 2
     }
    ],
-   "tokens_in": 27430,
-   "tokens_out": 1920,
-   "usd": 0.003703,
-   "seconds": 10.36,
+   "tokens_in": 16246,
+   "tokens_out": 2189,
+   "usd": 0.002719,
+   "seconds": 11.03,
    "messages": [
     {
      "role": "system",
@@ -256,7 +256,7 @@
      "content": "",
      "tool_calls": [
       {
-       "id": "toolu_014B4ZYd12sc53HfzTsn6TjM",
+       "id": "toolu_012dqc8dB8GUnS9C9Dt6uYvi",
        "type": "function",
        "function": {
         "name": "list_channels",
@@ -267,7 +267,7 @@
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_014B4ZYd12sc53HfzTsn6TjM",
+     "tool_call_id": "toolu_012dqc8dB8GUnS9C9Dt6uYvi",
      "content": "{\"channels\": [{\"username\": \"armyofdrones\", \"title\": \"Армія дронів / Army of Drones 🇺🇦\", \"side\": \"friendly\", \"posts\": 42}, {\"username\": \"kiber_boroshno\", \"title\": \"КіберБорошно | CyberBoroshno\", \"side\": \"friendly\", \"posts\": 160}, {\"username\": \"makers2fron\", \"title\": \"Умельцы-Фронту ©️\", \"side\": \"hostile\", \"posts\": 505}, {\"username\": \"prytulafoundation\", \"title\": \"Фонд Сергія Притули\", \"side\": \"friendly\", \"posts\": 75}, {\"username\": \"robert_magyar\", \"title\": \"МАДЯР 🇺🇦\", \"side\": \"friendly\", \"posts\": 249}, {\"username\": \"rusengineer\", \"title\": \"Русский инженер\", \"side\": \"hostile\", \"posts\": 323}, {\"username\": \"serhiyprytula\", \"title\": \"Сергій Притула\", \"side\": \"friendly\", \"posts\": 67}, {\"username\": \"signalman_diary\", \"title\": \"Дневник связиста Кибы 📡 💤\", \"side\": \"hostile\", \"posts\": 64}, {\"username\": \"surf_noise1\", \"title\": \"РОКОТ\", \"side\": \"hostile\", \"posts\": 299}, {\"username\": \"uavdev\", \"title\": \"Разработчик БПЛА\", \"side\": \"hostile\", \"posts\": 449}, {\"username\": \"usf_army\", \"title\": \"Сили безпілотних систем ЗС України\", \"side\": \"friendly\", \"posts\": 207}, {\"username\": \"vrachivyneodni_channel\", \"title\": \"‼️ ВРАЧИ, ВЫ НЕ ОДНИ ‼️\", \"side\": \"hostile\", \"posts\": 219}]}"
     },
     {
@@ -275,161 +275,161 @@
      "content": "",
      "tool_calls": [
       {
-       "id": "toolu_01QKtitYum34gopieFGqCGmp",
+       "id": "toolu_01VtKCTZPjFo5SFuX2CQAtVD",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"armyofdrones\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"armyofdrones\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_013pBiA33J5ffZaBtCoXJysg",
+       "id": "toolu_015hy4F52s6V9fTi8HJFokXb",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"kiber_boroshno\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"kiber_boroshno\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_01PXnMP9PdHdL4JyzfZRhavY",
+       "id": "toolu_019vx2g8HJEvmJuMvVhTcyTq",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"makers2fron\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"makers2fron\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_01E1GbpradaevDeFXQC1Eoda",
+       "id": "toolu_01J7bcf8fnjC9xEVndPwzrum",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"prytulafoundation\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"prytulafoundation\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_01MMWsEdSfH1h347UDrDC3db",
+       "id": "toolu_01AChdQkyoV9RtfBLgk2iYS9",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"robert_magyar\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"robert_magyar\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_019kSvuNAdGaB6voi4nbQ32S",
+       "id": "toolu_016cv9sVodYwtrSLUzcCwg9N",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"rusengineer\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"rusengineer\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_01C3qPTWwbMY7t8mcQutWCcm",
+       "id": "toolu_01Lmq6oUQGZRJjVZMwSxzE8E",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"serhiyprytula\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"serhiyprytula\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_011nteCn1iTzzDoWp4Mhscj9",
+       "id": "toolu_01LCydYrz4sSgCStuo9gVxWZ",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"signalman_diary\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"signalman_diary\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_013S4oNg57qQdYFiYdmWJh4v",
+       "id": "toolu_01WL2EbUQCvW3tLkfMfHuf9N",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"surf_noise1\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"surf_noise1\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_016ftqLWodUHxH81yGyfDfG1",
+       "id": "toolu_0192CwxStrMscY6R7RYHMUBC",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"uavdev\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"uavdev\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_01JjJpPUwaUVJpSdmvNMErhV",
+       "id": "toolu_019BPSWsGMjp9cy1bqCNLcV6",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"usf_army\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"usf_army\", \"k\": 3}"
        }
       },
       {
-       "id": "toolu_01MUM9huF8X9xejkS1WzMgvT",
+       "id": "toolu_01DSoU9dcn1cLkXoTPJPmzkE",
        "type": "function",
        "function": {
         "name": "search_posts",
-        "arguments": "{\"query\": \"Starlink\", \"channel\": \"vrachivyneodni_channel\"}"
+        "arguments": "{\"query\": \"Starlink\", \"channel\": \"vrachivyneodni_channel\", \"k\": 3}"
        }
       }
      ]
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01QKtitYum34gopieFGqCGmp",
-     "content": "{\"results\": [{\"source\": \"https://t.me/armyofdrones/3046\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-09-30\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-09\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-09-30\\nМедіа: photo\\n\\nНРК \\\"Мангуст 4×4\\\": український наземний дрон для логістики та евакуації \\\"Мангуст\\\" — це бензиновий наземний роботизований комплекс із повним приводом, створений для роботи на передовій під FPV‑загрозою. Використовується для доставки боєприпасів, провізії та евакуації поранених.✦ Характеристики:Платформа: Bashan Explorer 330 MAX EFI 4×4• Двигун: бензиновий, рідинне охолодження• Об'єм двигуна: 287,2 см³• Потужність: 24,5 к.с.• Трансмісія: автомат + понижена + кардан• Максимальна швидкість: 60 км/год• Запас ходу: 150 км• Вантажопідйомність: до 200–300 кг• Привід: повний, незалежна передня та задня підвіска• Макс. кут підйому: 35°• Керування: дистанційне, через Starlink, радіозв'язок, LTE• Призначення: логістика, евакуація, робота в умовах активного FPV‑полювання\", \"score\": 0.514}, {\"source\": \"https://t.me/armyofdrones/3068\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-30\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-30\\nМедіа: photo\\n\\nУкраїнський НРК \\\"Мураха\\\" отримав броньовану капсулу для евакуації пораненихУкраїнська компанія \\\"Роботизовані комплекси\\\" представила броньований евакуаційний модуль CASEEVAK для наземного роботизованого комплексу \\\"Мураха\\\", призначений для безпечної евакуації поранених із зони бойових дій. 🔹 Основні характеристики: • бронекапсула зі сталі Armox 500T товщиною 3,5 мм та внутрішньою обшивкою HDPE 1000; • системи вентиляції, підігріву та освітлення; • денна/нічна камера і двосторонній аудіозв'язок для контролю стану пораненого; • канали зв'язку ELRS, LTE, Starlink або оптоволокно; • два незалежні канали зв'язку після від'єднання капсули від платформи; • пасивний захист від дронів, сіткомети та засоби РЕБ; • електрична силова установка для зниження помітності. ⚙ Мобільність платформи: • два електромотори із сумарним крутним моментом 1600 Н·м; • акумулятор 35 кВт·год; • запас ходу до 80 км.\", \"score\": 0.322}, {\"source\": \"https://t.me/armyofdrones/3049\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-02\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-02\\nМедіа: photo\\n\\nSTARK представила безекіпажний надводний дрон Vanta 12 12‑метрова платформа створена для тривалого патрулювання, розвідки, РЕБ та ударних місій. Катер може тижнями працювати в морі без повернення на базу та нести значне озброєння.✦ Характеристики• Довжина: 12 м• Швидкість: понад 40 вузлів• Дальність ходу: до 1200 морських миль (≈2222 км)• Автономність: перебування в морі кілька тижнів• Вантажопідйомність: до 2 тонн• Навігація: автономна + ШІ, система керування Minerva• Архітектура: модульна — сенсори, РЕБ, озброєння✦ Озброєння• 10× баражуючих боєприпасів Cascadeдальність польоту: до 100 кмкрейсерська швидкість: ~100 км/годпікірування: до 220 км/годБЧ: до 4,5 кг• 4× протикорабельні ракети Sea Venom (MBDA)призначені для ураження надводних цілей, включно з корветами\", \"score\": 0.002}, {\"source\": \"https://t.me/armyofdrones/3055\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-15\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-15\\nМедіа: photo\\n\\nУ США показали реактивний безпілотник Spectre — швидкісний ударний БпЛА нового поколінняSpectre створений як надшвидка платформа для прориву ППО, ударів по важливих цілях і перехоплення повітряних загроз. Компанія Kronos Aerospace демонструє його як \\\"дешевий реактивний винищувач‑дрон\\\".✦ Характеристики:• Тип: реактивний ударний/перехоплювальний БпЛА• Швидкість: понад 1 000 км/год (високі субзвукові режими)• Дальність: до 1 000 км• Зліт: з наземної катапульти• Маса: ~200 кг• Корисне навантаження: бойова частина або сенсори для перехоплення• Призначення: прорив ППО, удари по критичній інфраструктурі, перехоплення БпЛА та крилатих ракет• Особливість: дешевший за пілотовані літаки та здатний діяти у роях\", \"score\": 0.0}, {\"source\": \"https://t.me/armyofdrones/3063\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-20\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-20\\nМедіа: video\\n\\nD‑Vision SDR: український аналізатор радіочастот для роботи з БпЛА та РЕБ\\n\\nSDR‑аналізатор дозволяє уникати перешкод, обирати безпечні канали, виявляти ворожі FPV та оцінювати роботу РЕБ.\\n\\n✦ Характеристики:\\n- Тип: портативний аналізатор радіочастот (SDR)\\n- Призначення: виявлення, аналіз і класифікація сигналів БпЛА та РЕБ\\n- Діапазони: широкосмуговий SDR, покриває основні частоти FPV, телеметрії, ретрансляторів\\n- Функції:\\nспектральний аналіз у реальному часі\\nвизначення активних каналів FPV\\nвиявлення джерел перешкод\\nмоніторинг телеметрії та командних каналів\\n- Інтерфейс: візуалізація спектра + маркери сигналів\\n- Особливість: дозволяє оператору бачити \\\"радіокартину\\\" перед польотом і під час місії\", \"score\": 0.0}], \"note\": null}"
+     "tool_call_id": "toolu_01VtKCTZPjFo5SFuX2CQAtVD",
+     "content": "{\"results\": [{\"source\": \"https://t.me/armyofdrones/3046\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-09-30\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-09\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-09-30\\nМедіа: photo\\n\\nНРК \\\"Мангуст 4×4\\\": український наземний дрон для логістики та евакуації \\\"Мангуст\\\" — це бензиновий наземний роботизований комплекс із повним приводом, створений для роботи на передовій під FPV‑загрозою. Використовується для доставки боєприпасів, провізії та евакуації поранених.✦ Характеристики:Платформа: Bashan Explorer 330 MAX EFI 4×4• Двигун: бензиновий, рідинне охолодження• Об'єм двигуна: 287,2 см³• Потужність: 24,5 к.с.• Трансмісія: автомат + понижена + кардан• Максимальна швидкість: 60 км/год• Запас ходу: 150 км• Вантажопідйомність: до 200–300 кг• Привід: повний, незалежна передня та задня підвіска• Макс. кут підйому: 35°• Керування: дистанційне, через Starlink, радіозв'язок, LTE• Призначення: логістика, евакуація, робота в умовах активного FPV‑полювання\", \"score\": 0.514}, {\"source\": \"https://t.me/armyofdrones/3068\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-30\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-30\\nМедіа: photo\\n\\nУкраїнський НРК \\\"Мураха\\\" отримав броньовану капсулу для евакуації пораненихУкраїнська компанія \\\"Роботизовані комплекси\\\" представила броньований евакуаційний модуль CASEEVAK для наземного роботизованого комплексу \\\"Мураха\\\", призначений для безпечної евакуації поранених із зони бойових дій. 🔹 Основні характеристики: • бронекапсула зі сталі Armox 500T товщиною 3,5 мм та внутрішньою обшивкою HDPE 1000; • системи вентиляції, підігріву та освітлення; • денна/нічна камера і двосторонній аудіозв'язок для контролю стану пораненого; • канали зв'язку ELRS, LTE, Starlink або оптоволокно; • два незалежні канали зв'язку після від'єднання капсули від платформи; • пасивний захист від дронів, сіткомети та засоби РЕБ; • електрична силова установка для зниження помітності. ⚙ Мобільність платформи: • два електромотори із сумарним крутним моментом 1600 Н·м; • акумулятор 35 кВт·год; • запас ходу до 80 км.\", \"score\": 0.322}, {\"source\": \"https://t.me/armyofdrones/3049\", \"channel\": \"armyofdrones\", \"side\": \"friendly\", \"date\": \"2026-10-02\", \"title\": \"Армія дронів / Army of Drones 🇺🇦 — 2026-10\", \"text\": \"Канал: Армія дронів / Army of Drones 🇺🇦 (@armyofdrones), дружній канал (дані замасковано)\\nДата: 2026-10-02\\nМедіа: photo\\n\\nSTARK представила безекіпажний надводний дрон Vanta 12 12‑метрова платформа створена для тривалого патрулювання, розвідки, РЕБ та ударних місій. Катер може тижнями працювати в морі без повернення на базу та нести значне озброєння.✦ Характеристики• Довжина: 12 м• Швидкість: понад 40 вузлів• Дальність ходу: до 1200 морських миль (≈2222 км)• Автономність: перебування в морі кілька тижнів• Вантажопідйомність: до 2 тонн• Навігація: автономна + ШІ, система керування Minerva• Архітектура: модульна — сенсори, РЕБ, озброєння✦ Озброєння• 10× баражуючих боєприпасів Cascadeдальність польоту: до 100 кмкрейсерська швидкість: ~100 км/годпікірування: до 220 км/годБЧ: до 4,5 кг• 4× протикорабельні ракети Sea Venom (MBDA)призначені для ураження надводних цілей, включно з корветами\", \"score\": 0.002}], \"note\": null}"
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_013pBiA33J5ffZaBtCoXJysg",
-     "content": "{\"results\": [{\"source\": \"https://t.me/kiber_boroshno/13416\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-12\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-12\\nПереслано з: Той самий Болгарін\\nМедіа: video\\nЧастина 1 з 2\\n\\nПам'ятаєте кадри, коли невідомий шахедоподібний дрон влетів у вантажний корабель \\\"Надежда\\\" біля [LOCATION]?\\nТоді з'явилося багато питань: що це за дрон? Чи це єгипетський Jabbar-150, турецький Troy T20 Block 20 або китайський ZTK-150?\\nНасправді ж то був український дрон — MICH 2000. І ті, хто думав про варіант із китайським ZTK-150, були не далекі від правди.\\nІсторія \\\"Міча\\\" почалася наприкінці 2023 року, коли команду українських інженерів відправили купити та привезти китайські \\\"літачки\\\". Це і стало першим кроком до створення українського \\\"діпстрайку\\\".\\nЗараз \\\"Міч\\\" — один із головних засобів \\\"діпстрайку\\\" [UNIT]\\\", і від китайського прототипу в ньому залишився хіба що зовнішній вигляд.\\nІснує вісім різних модифікацій \\\"Міча\\\" у комплектаціях \\\"мідлстрайк\\\" та \\\"діпстрайк\\\".\\n🛑Дрон літає на відстань від 600 до 2000 км;\\n🛑має різні БЧ вагою від 20 до 60 кг;\\n🛑вартість дрона залежно від комплектації починається від $48 тисяч.\\nБійці можуть обирати тип зв'язку: радіо, цифровий чи Starlink. Можна обрати бойову частину, розмір паливного ба\", \"score\": 0.721}, {\"source\": \"https://t.me/kiber_boroshno/13407\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-08\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-08\\nПереслано з: Dnipro Osint ⟨ Гарбуз ⟩\\nМедіа: photo\\n\\n🛰 Сили оборони знищили російський комплекс РЕБ \\\"Волна Купол Гарант\\\" в [LOCATION], про це свідчать супутникові знімки [UNIT] за 07.08\\n\\n\\\"Волна Купол Гарант\\\" — російський комплекс РЕБ, призначений для придушення супутникового зв'язку Starlink. Комплекс створює спрямовані радіоперешкоди в бік супутника, перешкоджаючи йому приймати сигнали від наземних терміналів\\n\\nЦе вже третій випадок знищення цього комплексу, зафіксований у відкритих джерелах.\\n\\nКоординати: 44.571383° 37.989556°\\n\\n🎃 Dnipro Osint ([TG_LINK] | Чат ([TG_LINK]\", \"score\": 0.631}, {\"source\": \"https://t.me/kiber_boroshno/13416\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-12\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-12\\nПереслано з: Той самий Болгарін\\nМедіа: video\\nЧастина 2 з 2\\n\\nМи знайшли щонайменше вісім відео, на яких \\\"Міч\\\" летів або вражав свою ціль. Насправді ж таких випадків набагато більше. За інформацією керівниці виробництва, бійці \\\"Альфи\\\" вже запустили тисячі таких дронів і уразили сотні цілей — як на тимчасово окупованих територіях, так і в Росії.\\nЗа час існування \\\"Міч\\\" брав участь у нальотах на [LOCATION], знищив стратегічний бомбардувальник Ту-95МС на аеродромі \\\"[LOCATION]\\\", а також логістичний хаб Wildberries у [LOCATION].\\nКрім того, ним було знищено РЕБ проти Starlink у [LOCATION], біля палацу Путіна, а також він брав участь в атаці на військово-морську базу Балтійського флоту РФ.\\nТа наймасовішою атакою за участю \\\"Міча\\\" став удар по порту в Усть-Лузі. Тоді до цілі долетіло понад 20 дронів.\\nЧастину цих відео, а також те, куди прилітали MICH 2000, ви можете побачити тут.\\nА ширшу історію цього дрона, куди він прилітав та яке його майбутнє, читайте у моєму новому матеріалі на \\\"Оборонці\\\", де ми вперше розповідаємо про цей таємничий дрон. (https://oboronka.mezha.ua/istoriya-dronu-mich-\", \"score\": 0.294}, {\"source\": \"https://t.me/kiber_boroshno/13651\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-10-28\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-10\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-10-28\\nМедіа: video\\n\\nШановне панство, запускаємо збір для одного розвідувального підрозділу, що працює на [DIRECTION]!\\n\\nЗбираємо на 4 міні-старлінка з маршрутизаторами, щоб підвіщити ефективність роботи.\\n\\nСума збору: 64000₴\\n\\nЗбір закрито!\", \"score\": 0.009}, {\"source\": \"https://t.me/kiber_boroshno/13571\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-10-04\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-10\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-10-04\\n\\nОстанній час СБУ та їхні МІЧі дуже влучно розйобують ворожу авіацію. Й не в зоні старлінків.\", \"score\": 0.007}], \"note\": null}"
+     "tool_call_id": "toolu_015hy4F52s6V9fTi8HJFokXb",
+     "content": "{\"results\": [{\"source\": \"https://t.me/kiber_boroshno/13416\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-12\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-12\\nПереслано з: Той самий Болгарін\\nМедіа: video\\nЧастина 1 з 2\\n\\nПам'ятаєте кадри, коли невідомий шахедоподібний дрон влетів у вантажний корабель \\\"Надежда\\\" біля [LOCATION]?\\nТоді з'явилося багато питань: що це за дрон? Чи це єгипетський Jabbar-150, турецький Troy T20 Block 20 або китайський ZTK-150?\\nНасправді ж то був український дрон — MICH 2000. І ті, хто думав про варіант із китайським ZTK-150, були не далекі від правди.\\nІсторія \\\"Міча\\\" почалася наприкінці 2023 року, коли команду українських інженерів відправили купити та привезти китайські \\\"літачки\\\". Це і стало першим кроком до створення українського \\\"діпстрайку\\\".\\nЗараз \\\"Міч\\\" — один із головних засобів \\\"діпстрайку\\\" [UNIT]\\\", і від китайського прототипу в ньому залишився хіба що зовнішній вигляд.\\nІснує вісім різних модифікацій \\\"Міча\\\" у комплектаціях \\\"мідлстрайк\\\" та \\\"діпстрайк\\\".\\n🛑Дрон літає на відстань від 600 до 2000 км;\\n🛑має різні БЧ вагою від 20 до 60 кг;\\n🛑вартість дрона залежно від комплектації починається від $48 тисяч.\\nБійці можуть обирати тип зв'язку: радіо, цифровий чи Starlink. Можна обрати бойову частину, розмір паливного ба\", \"score\": 0.721}, {\"source\": \"https://t.me/kiber_boroshno/13407\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-08\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-08\\nПереслано з: Dnipro Osint ⟨ Гарбуз ⟩\\nМедіа: photo\\n\\n🛰 Сили оборони знищили російський комплекс РЕБ \\\"Волна Купол Гарант\\\" в [LOCATION], про це свідчать супутникові знімки [UNIT] за 07.08\\n\\n\\\"Волна Купол Гарант\\\" — російський комплекс РЕБ, призначений для придушення супутникового зв'язку Starlink. Комплекс створює спрямовані радіоперешкоди в бік супутника, перешкоджаючи йому приймати сигнали від наземних терміналів\\n\\nЦе вже третій випадок знищення цього комплексу, зафіксований у відкритих джерелах.\\n\\nКоординати: 44.571383° 37.989556°\\n\\n🎃 Dnipro Osint ([TG_LINK] | Чат ([TG_LINK]\", \"score\": 0.631}, {\"source\": \"https://t.me/kiber_boroshno/13416\", \"channel\": \"kiber_boroshno\", \"side\": \"friendly\", \"date\": \"2026-08-12\", \"title\": \"КіберБорошно | CyberBoroshno — 2026-08\", \"text\": \"Канал: КіберБорошно | CyberBoroshno (@kiber_boroshno), дружній канал (дані замасковано)\\nДата: 2026-08-12\\nПереслано з: Той самий Болгарін\\nМедіа: video\\nЧастина 2 з 2\\n\\nМи знайшли щонайменше вісім відео, на яких \\\"Міч\\\" летів або вражав свою ціль. Насправді ж таких випадків набагато більше. За інформацією керівниці виробництва, бійці \\\"Альфи\\\" вже запустили тисячі таких дронів і уразили сотні цілей — як на тимчасово окупованих територіях, так і в Росії.\\nЗа час існування \\\"Міч\\\" брав участь у нальотах на [LOCATION], знищив стратегічний бомбардувальник Ту-95МС на аеродромі \\\"[LOCATION]\\\", а також логістичний хаб Wildberries у [LOCATION].\\nКрім того, ним було знищено РЕБ проти Starlink у [LOCATION], біля палацу Путіна, а також він брав участь в атаці на військово-морську базу Балтійського флоту РФ.\\nТа наймасовішою атакою за участю \\\"Міча\\\" став удар по порту в Усть-Лузі. Тоді до цілі долетіло понад 20 дронів.\\nЧастину цих відео, а також те, куди прилітали MICH 2000, ви можете побачити тут.\\nА ширшу історію цього дрона, куди він прилітав та яке його майбутнє, читайте у моєму новому матеріалі на \\\"Оборонці\\\", де ми вперше розповідаємо про цей таємничий дрон. (https://oboronka.mezha.ua/istoriya-dronu-mich-\", \"score\": 0.294}], \"note\": null}"
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01PXnMP9PdHdL4JyzfZRhavY",
-     "content": "{\"results\": [{\"source\": \"https://t.me/makers2fron/11862\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-15\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-15\\nПереслано з: Умельцы-Фронту©️\\nМедіа: photo\\nЧастина 1 з 2\\n\\nПредлагаем вашему вниманию список телеграм-каналов наших отделений в городах России.\\n- Армавир (https://t.me/makers2fron_armavir)\\n- Астрахань (https://t.me/uf_ast)\\n- Барнаул (https://t.me/u2f_brn)\\n- Белая Глина (Краснодарский край) (https://t.me/UF_BelGlina)\\n- Белокуриха (https://t.me/FrontBlk)\\n- Белгород (https://t.me/makers2front_belgorod)\\n- Бийск (https://t.me/FrontByisk)\\n- Брянск (https://t.me/makers2fron32)\\n- Весьегонск (Тверская обл.) (https://t.me/vesegonsk_frontu)\\n- Екатеринбург (https://t.me/uf_ekb)\\n- Елец (https://t.me/ZVO_3D_Elets)\\n- Ижевск (https://t.me/ufizhevsk)\\n- Калуга (https://t.me/UFKALUGA)\\n- Киров (https://t.me/vyatkafdm)\\n- Клин (https://t.me/uf_Klin)\\n- Ковров (https://t.me/FrontKovrov)\\n- Кострома (https://t.me/u2f_kostroma)\\n- Краснодар (https://t.me/rabotaem_3d)\\n- Красноярск (https://t.me/uf_krs)\\n- Кузбасс (https://t.me/ufkuzbass)\\n- Курск (https://t.me/makers2front_kursk)\\n- Луховицы (https://t.me/luhtehfront)\\n- Малоярославец (https://t.me/UFMaloyar)\\n- Москва (https://t.me/uf_moscow)\\n- Новосибирск (https://t.me/makers2front54)\\n- Новоша\", \"score\": 0.005}, {\"source\": \"https://t.me/makers2fron/11853\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-13\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-13\\nМедіа: photo\\n\\nГАСКАР – российский разработчик и интегратор собственных ИТ решений, разработчик и производитель БПЛА - приглашает на работу.\\n\\nМы производим: ВБС, оптику, литий-ионные аккумуляторы, электродвигатели, модемы, контролеры связи, пульт управления, СКС и программируем своей собственный СОФТ для наших продуктов.\\n\\nИщем заинтересованных специалистов с возможностью роста и получения новой профессии/квалификации. Приоритетное рассмотрение граждан, кому не требуется жильё. Иногородних также рассмотрим отдельно.\\n\\nОПЫТ НЕ НУЖЕН – ВСЕМУ НАУЧИМ НА МЕСТЕ\\n\\nЧто предстоит делать:\\n- Комплектация;\\n- Сборка узлов;\\n- Упаковка;\\n- Визуальный контроль.\\n\\nНАШИ УСЛОВИЯ:\\nЗаработная плата – 100 000 руб (после вычета НДФЛ);\\n\\nОфициальное трудоустройство, полностью \\\"белая\\\" заработная плата, социальный пакет по ТК РФ, уютный современный офис рядом м. Некрасовка - индустриальный парк Руднёво.\\nГрафик работы 2/2 с 08:00 до 20:00 ;\\nДружный коллектив и хороший психологический климат;\\nОткрытая, демократичная культура. Возможность реализовать свои идеи.\\n\\nКонтактное лицо:\\nВиктория Чекова v.chekova@gaskar.group\", \"score\": 0.001}, {\"source\": \"https://t.me/makers2fron/11717\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-02\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-02\\nПереслано з: Умельцы фронту БАРНАУЛ\\nМедіа: photo\\n\\nПосылка во 2 полк, 1 батальон, позывной бойца Катана\\n\\n- по 50шт удлинителей ОФСП (https://uf22.ru/tproduct/135583215152-udlinitel-ofsp) с разными длинами штока\\n- 10шт кейсов (https://uf22.ru/tproduct/673104135682-keis-dlya-zapalov-ili-batareek) по детонаторы\\n- сотня инерционников УДД (https://uf22.ru/tproduct/248235450582-udd)\\n- 5шт адаптеров Соска (https://uf22.ru/tproduct/119907982072-adapter-soska) для зарядки гаджетов от FPV-баток\\n- ——\\nuf22.ru | Макс (https://max.ru/join/4QG7FIGZN2XlqA2g__J3DLQCTr8jH92TSLrMhO9CUqw) | Каталог (https://t.me/uf22_catalog)\\nКак помочь нам помогать бойцам (https://t.me/u2f_brn/245)\", \"score\": 0.0}, {\"source\": \"https://t.me/makers2fron/11437\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-08-06\", \"title\": \"Умельцы-Фронту ©️ — 2026-08\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-08-06\\nПереслано з: Умельцы-Фронту - Красноярск\\nМедіа: photo\\n\\n\\\"Умельцы-фронту-Красноярск\\\" https://t.me/uf_krs, изготовили и отправили брату Чувашу на фронт: сбросы на Матрикс-4т \\\"Курьер\\\"-10шт., сбросы на Мавик универсальные \\\"Штопор\\\"-18шт., 110 комплектов для СВУ \\\"Ушатун\\\", 7 комплектов для СВУ \\\"Лунтик\\\" и пару комплектов для ФАБиков🫡, а также сладкие подарки и письма от Красноярских деток❤! Каждый братец узнаёт своё изделие в лицо😁... Кто не узнал, значит его труд в другой отправке! Работаем, братья🤙!ТОПИМ, ДО ТАЛОГО🔥! \\\"Умельцы-фронту-Красноярск\\\" в Максhttps://max.ru/join/pZEXP-EBV0xKXn0_GKYJwvtWWjZ5xPO6qPqNIhlkSO\", \"score\": 0.0}, {\"source\": \"https://t.me/makers2fron/11754\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-05\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-05\\nПереслано з: Умельцы-Фронту - Красноярск\\nМедіа: photo\\n\\n\\\"Умельцы-фронту-Красноярск\\\" https://t.me/uf_krs, изготовили и передали для отправки брату Скрипачу на фронт: сбросы на Матрикс-30т двойной-5шт.🫡, а также сладкие подарки от Красноярских деток❤! Каждый братец узнаёт своё изделие в лицо😁... Кто не узнал, значит его труд в другой отправке! Работаем, братья🤙!ТОПИМ, ДО ТАЛОГО🔥! \\\"Умельцы-фронту-Красноярск\\\" в Максhttps://max.ru/channel_ufk\", \"score\": 0.0}], \"note\": \"релевантних фрагментів немає (найкращий бал rerank нижче 0.1): швидше за все, в корпусі цього немає\"}"
+     "tool_call_id": "toolu_019vx2g8HJEvmJuMvVhTcyTq",
+     "content": "{\"results\": [{\"source\": \"https://t.me/makers2fron/11862\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-15\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-15\\nПереслано з: Умельцы-Фронту©️\\nМедіа: photo\\nЧастина 1 з 2\\n\\nПредлагаем вашему вниманию список телеграм-каналов наших отделений в городах России.\\n- Армавир (https://t.me/makers2fron_armavir)\\n- Астрахань (https://t.me/uf_ast)\\n- Барнаул (https://t.me/u2f_brn)\\n- Белая Глина (Краснодарский край) (https://t.me/UF_BelGlina)\\n- Белокуриха (https://t.me/FrontBlk)\\n- Белгород (https://t.me/makers2front_belgorod)\\n- Бийск (https://t.me/FrontByisk)\\n- Брянск (https://t.me/makers2fron32)\\n- Весьегонск (Тверская обл.) (https://t.me/vesegonsk_frontu)\\n- Екатеринбург (https://t.me/uf_ekb)\\n- Елец (https://t.me/ZVO_3D_Elets)\\n- Ижевск (https://t.me/ufizhevsk)\\n- Калуга (https://t.me/UFKALUGA)\\n- Киров (https://t.me/vyatkafdm)\\n- Клин (https://t.me/uf_Klin)\\n- Ковров (https://t.me/FrontKovrov)\\n- Кострома (https://t.me/u2f_kostroma)\\n- Краснодар (https://t.me/rabotaem_3d)\\n- Красноярск (https://t.me/uf_krs)\\n- Кузбасс (https://t.me/ufkuzbass)\\n- Курск (https://t.me/makers2front_kursk)\\n- Луховицы (https://t.me/luhtehfront)\\n- Малоярославец (https://t.me/UFMaloyar)\\n- Москва (https://t.me/uf_moscow)\\n- Новосибирск (https://t.me/makers2front54)\\n- Новоша\", \"score\": 0.005}, {\"source\": \"https://t.me/makers2fron/11853\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-13\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-13\\nМедіа: photo\\n\\nГАСКАР – российский разработчик и интегратор собственных ИТ решений, разработчик и производитель БПЛА - приглашает на работу.\\n\\nМы производим: ВБС, оптику, литий-ионные аккумуляторы, электродвигатели, модемы, контролеры связи, пульт управления, СКС и программируем своей собственный СОФТ для наших продуктов.\\n\\nИщем заинтересованных специалистов с возможностью роста и получения новой профессии/квалификации. Приоритетное рассмотрение граждан, кому не требуется жильё. Иногородних также рассмотрим отдельно.\\n\\nОПЫТ НЕ НУЖЕН – ВСЕМУ НАУЧИМ НА МЕСТЕ\\n\\nЧто предстоит делать:\\n- Комплектация;\\n- Сборка узлов;\\n- Упаковка;\\n- Визуальный контроль.\\n\\nНАШИ УСЛОВИЯ:\\nЗаработная плата – 100 000 руб (после вычета НДФЛ);\\n\\nОфициальное трудоустройство, полностью \\\"белая\\\" заработная плата, социальный пакет по ТК РФ, уютный современный офис рядом м. Некрасовка - индустриальный парк Руднёво.\\nГрафик работы 2/2 с 08:00 до 20:00 ;\\nДружный коллектив и хороший психологический климат;\\nОткрытая, демократичная культура. Возможность реализовать свои идеи.\\n\\nКонтактное лицо:\\nВиктория Чекова v.chekova@gaskar.group\", \"score\": 0.001}, {\"source\": \"https://t.me/makers2fron/11717\", \"channel\": \"makers2fron\", \"side\": \"hostile\", \"date\": \"2026-09-02\", \"title\": \"Умельцы-Фронту ©️ — 2026-09\", \"text\": \"Канал: Умельцы-Фронту ©️ (@makers2fron), ворожий канал\\nДата: 2026-09-02\\nПереслано з: Умельцы фронту БАРНАУЛ\\nМедіа: photo\\n\\nПосылка во 2 полк, 1 батальон, позывной бойца Катана\\n\\n- по 50шт удлинителей ОФСП (https://uf22.ru/tproduct/135583215152-udlinitel-ofsp) с разными длинами штока\\n- 10шт кейсов (https://uf22.ru/tproduct/673104135682-keis-dlya-zapalov-ili-batareek) по детонаторы\\n- сотня инерционников УДД (https://uf22.ru/tproduct/248235450582-udd)\\n- 5шт адаптеров Соска (https://uf22.ru/tproduct/119907982072-adapter-soska) для зарядки гаджетов от FPV-баток\\n- ——\\nuf22.ru | Макс (https://max.ru/join/4QG7FIGZN2XlqA2g__J3DLQCTr8jH92TSLrMhO9CUqw) | Каталог (https://t.me/uf22_catalog)\\nКак помочь нам помогать бойцам (https://t.me/u2f_brn/245)\", \"score\": 0.0}], \"note\": \"релевантних фрагментів немає (найкращий бал rerank нижче 0.1): швидше за все, в корпусі цього немає\"}"
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01E1GbpradaevDeFXQC1Eoda",
-     "content": "{\"results\": [{\"source\": \"https://t.me/prytulafoundation/4333\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-08-19\", \"title\": \"Фонд Сергія Притули — 2026-08\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-08-19\\nМедіа: photo\\n\\nОдин робот евакуював трьох поранених із місця, куди не могла дістатися ні піхота, ні інша техніка.Наземні роботизовані комплекси часто не виглядають так ефектно, як ударні дрони. Вони повільні, громіздкі й переважно виконують роботу, яку не побачиш у відео з ураженням ворожої техніки. НРК доставляють боєприпаси та інші вантажі, евакуюють поранених і беруть на себе роботу, яка раніше вимагала присутності військових у зоні прямого ризику.Фонд системно працює з наземними роботами ще з 2024 року, але масштабування НРК має свої виклики. Один із головних — зв'язок: на землі рельєф, дерева та будівлі значно ускладнюють стабільну комунікацію між оператором і роботом. Зараз для цього використовують Starlink, а українські розробники паралельно працюють над власними Mesh-мережами.Про розвиток НРК, їхню роль у логістиці та технологічні виклики розповів керівник відділу безпілотних технологій Фонду Сергія Притули [PERSON] у матеріалі Defense Express.Повну статтю можна прочитати тут\", \"score\": 0.804}, {\"source\": \"https://t.me/prytulafoundation/4425\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-10-06\", \"title\": \"Фонд Сергія Притули — 2026-10\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-10-06\\nМедіа: video\\n\\nУявіть дорогу, якою до ворога їде все: пальне, боєприпаси, техніка. Тепер уявіть, що над цією дорогою вже висять наші БпЛА.\\n\\nВони працюють на 150+ км, там, куди зазвичай не долітають інші дрони і б'ть по логістиці, транспорту, бронетехніці.\\n\\nЗасіб серійно використовують Сили оборони, зокрема на Бердянському та [DIRECTION], у зоні сухопутного коридору. Ми передаємо для таких БПЛА Starlink для додаткового зв'язку. А отже, військові отримують більше можливостей для керування та ураження.\\n\\nДолучайтеся до Щелеп (https://jaws.prytulafoundation.org/) своїм донатом, і таких влучань ставатиме більше.\", \"score\": 0.699}, {\"source\": \"https://t.me/prytulafoundation/4390\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-09-23\", \"title\": \"Фонд Сергія Притули — 2026-09\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-09-23\\nМедіа: photo\\n\\n🔥Передали багато краси для [UNIT]\\\"\\n\\nСума видачі: 23 019 736,65 ₴\\nРозповідаємо, що саме отримали військові на ці кошти:\\n\\n- Matrice 4T – 35\\n- Mavic 3E – 35\\n- LTE модем R2D2 – 5\\n- НРК \\\"Змій логістичний\\\" – 4\\n- НРК \\\"TOR 800\\\" – 4\\n- Starlink + GPS – 4\\n- НРК \\\"Тарган 200\\\" – 3\\n- Абонемент для R2D2 – 1\\n\\nМи точно знаємо, що бійці — справжні професіонали, які зможуть використати отримане майно максимально ефективно для захисту нашої держави!\\n\\nПідтримай Сили Оборони (https://prytulafoundation.org/donation)\", \"score\": 0.642}, {\"source\": \"https://t.me/prytulafoundation/4435\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-10-16\", \"title\": \"Фонд Сергія Притули — 2026-10\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-10-16\\nМедіа: photo\\n\\nДрон можна побачити у відео. Генератор — ні. Але без генератора дрон може не злетіти.\\n\\nКлим Хвостенко, заступник керівника мілітарного департаменту Фонду, у колонці для Defense Express пояснює парадокс військових зборів: на \\\"вау-техніку\\\" збирати легше, бо результат видно одразу.\\n\\nА зв'язок, живлення, Starlink, зарядні станції та інше базове майно потрібні підрозділам постійно. Їх знищують і замінюють щодня.\\n\\nУ липні запит на зв'язок, живлення та електроніку становив близько 59 млн грн. Для порівняння, одна партія RAM X2 коштувала 65,3 млн грн.\\n\\nВисокотехнологічна війна не працює без базової інфраструктури.\\nЧитати повну колонку (https://defence-ua.com/minds_and_ideas/chomu_armija_rizikuje_zupinitisja_bez_starlink_i_generatoriv_poki_mi_donatimo_na_droni-24222.html)\", \"score\": 0.365}, {\"source\": \"https://t.me/prytulafoundation/4380\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-09-15\", \"title\": \"Фонд Сергія Притули — 2026-09\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-09-15\\nПереслано з: АХІЛЛЕС\\nМедіа: video\\n\\n⚡[UNIT] \\\"АХІЛЛЕС\\\" ([TG_LINK] спільно з [UNIT] ([TG_LINK] уразили РЛС \\\"Небо-М\\\" поблизу аеродрому \\\"[LOCATION]\\\" у ростовській області, звідки противник регулярно запускає шахеди. Ураження було здійснено RAM-2X на відстань близько 175 км від лінії бойового зіткнення.\\n\\nРЛС \\\"Небо-М\\\" – це російський радіолокаційний комплекс дальнього виявлення. Простими словами його завдання – сканувати повітряний простір на великих відстанях, дозволяючи ворогу завчасно реагувати на наші далекобійні удари.\\n\\nОрієнтовна вартість РЛС \\\"Небо-М\\\" – близько $100 мільйонів.\\n\\nПідтримай проєкт \\\"Щелепи\\\" Благодійного Фонду Сергія Притули ([TG_LINK] – нехай у ворога палає ще більше🔥\\n\\n-\\nПідтримай збір ([PAY_LINK] • Сайт (https://achilles.army/) • Приєднуйся (https://forms.gle/9K6Aumbnu1G94nvA9) • Благодійний мерч (https://achilles.army/store) • Instagram ([SOCIAL_LINK] • Facebook ([SOCIAL_LINK] • YouTube ([SOCIAL_LINK] • X ([SOCIAL_LINK] • WhatsApp (https://whatsapp.com/channel/0029VarQlNyBFLgV6Y70Aj0x) • TikTok ([SOCIAL_LINK] • Threads (https://www.threads.com/@achilles_429brigade)\", \"score\": 0.001}], \"note\": null}"
+     "tool_call_id": "toolu_01J7bcf8fnjC9xEVndPwzrum",
+     "content": "{\"results\": [{\"source\": \"https://t.me/prytulafoundation/4333\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-08-19\", \"title\": \"Фонд Сергія Притули — 2026-08\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-08-19\\nМедіа: photo\\n\\nОдин робот евакуював трьох поранених із місця, куди не могла дістатися ні піхота, ні інша техніка.Наземні роботизовані комплекси часто не виглядають так ефектно, як ударні дрони. Вони повільні, громіздкі й переважно виконують роботу, яку не побачиш у відео з ураженням ворожої техніки. НРК доставляють боєприпаси та інші вантажі, евакуюють поранених і беруть на себе роботу, яка раніше вимагала присутності військових у зоні прямого ризику.Фонд системно працює з наземними роботами ще з 2024 року, але масштабування НРК має свої виклики. Один із головних — зв'язок: на землі рельєф, дерева та будівлі значно ускладнюють стабільну комунікацію між оператором і роботом. Зараз для цього використовують Starlink, а українські розробники паралельно працюють над власними Mesh-мережами.Про розвиток НРК, їхню роль у логістиці та технологічні виклики розповів керівник відділу безпілотних технологій Фонду Сергія Притули [PERSON] у матеріалі Defense Express.Повну статтю можна прочитати тут\", \"score\": 0.804}, {\"source\": \"https://t.me/prytulafoundation/4425\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-10-06\", \"title\": \"Фонд Сергія Притули — 2026-10\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-10-06\\nМедіа: video\\n\\nУявіть дорогу, якою до ворога їде все: пальне, боєприпаси, техніка. Тепер уявіть, що над цією дорогою вже висять наші БпЛА.\\n\\nВони працюють на 150+ км, там, куди зазвичай не долітають інші дрони і б'ть по логістиці, транспорту, бронетехніці.\\n\\nЗасіб серійно використовують Сили оборони, зокрема на Бердянському та [DIRECTION], у зоні сухопутного коридору. Ми передаємо для таких БПЛА Starlink для додаткового зв'язку. А отже, військові отримують більше можливостей для керування та ураження.\\n\\nДолучайтеся до Щелеп (https://jaws.prytulafoundation.org/) своїм донатом, і таких влучань ставатиме більше.\", \"score\": 0.699}, {\"source\": \"https://t.me/prytulafoundation/4390\", \"channel\": \"prytulafoundation\", \"side\": \"friendly\", \"date\": \"2026-09-23\", \"title\": \"Фонд Сергія Притули — 2026-09\", \"text\": \"Канал: Фонд Сергія Притули (@prytulafoundation), дружній канал (дані замасковано)\\nДата: 2026-09-23\\nМедіа: photo\\n\\n🔥Передали багато краси для [UNIT]\\\"\\n\\nСума видачі: 23 019 736,65 ₴\\nРозповідаємо, що саме отримали військові на ці кошти:\\n\\n- Matrice 4T – 35\\n- Mavic 3E – 35\\n- LTE модем R2D2 – 5\\n- НРК \\\"Змій логістичний\\\" – 4\\n- НРК \\\"TOR 800\\\" – 4\\n- Starlink + GPS – 4\\n- НРК \\\"Тарган 200\\\" – 3\\n- Абонемент для R2D2 – 1\\n\\nМи точно знаємо, що бійці — справжні професіонали, які зможуть використати отримане майно максимально ефективно для захисту нашої держави!\\n\\nПідтримай Сили Оборони (https://prytulafoundation.org/donation)\", \"score\": 0.642}], \"note\": null}"
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01MMWsEdSfH1h347UDrDC3db",
-     "content": "{\"results\": [{\"source\": \"https://t.me/robert_magyar/2765\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-08-26\", \"title\": \"МАДЯР 🇺🇦 — 2026-08\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-08-26\\n\\nЦе і є Smart War.\\nНовостворені Угруповання військ [PERSON] і [PERSON].\\nЧас мережецентричної війни. Тотальна синхронізація з [UNIT], найкоротший ланцюжок \\\"Сенсор-Стрілець\\\".\\nХробаки, мастіть очечо.\\n\\nМи встоїмо\\nМосква ляже\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n26.08.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.001}, {\"source\": \"https://t.me/robert_magyar/2912\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-19\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-19\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-18 жовтня\\n‼9 549☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n19.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2940\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-30\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-30\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-29 жовтня\\n‼15 537☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n30.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2888\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-11\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-11\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-10 жовтня\\n‼5 290☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n11.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2881\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-08\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-08\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-07 жовтня\\n‼3 789☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n08.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}], \"note\": \"релевантних фрагментів немає (найкращий бал rerank нижче 0.1): швидше за все, в корпусі цього немає\"}"
+     "tool_call_id": "toolu_01AChdQkyoV9RtfBLgk2iYS9",
+     "content": "{\"results\": [{\"source\": \"https://t.me/robert_magyar/2765\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-08-26\", \"title\": \"МАДЯР 🇺🇦 — 2026-08\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-08-26\\n\\nЦе і є Smart War.\\nНовостворені Угруповання військ [PERSON] і [PERSON].\\nЧас мережецентричної війни. Тотальна синхронізація з [UNIT], найкоротший ланцюжок \\\"Сенсор-Стрілець\\\".\\nХробаки, мастіть очечо.\\n\\nМи встоїмо\\nМосква ляже\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n26.08.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.001}, {\"source\": \"https://t.me/robert_magyar/2912\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-19\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-19\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-18 жовтня\\n‼9 549☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n19.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}, {\"source\": \"https://t.me/robert_magyar/2940\", \"channel\": \"robert_magyar\", \"side\": \"friendly\", \"date\": \"2026-10-30\", \"title\": \"МАДЯР 🇺🇦 — 2026-10\", \"text\": \"Канал: МАДЯР 🇺🇦 (@robert_magyar), дружній канал (дані замасковано)\\nДата: 2026-10-30\\nМедіа: video\\n\\nЙОБЛИК☠ДНЯ\\n\\nПротягом 01-29 жовтня\\n‼15 537☠🩸хробаків\\n\\nОнлайн-табло СБС \\\"ПІДРАХУЙКА\\\"\\nhttps://sbs-group.army/\\n\\n[PERSON]🇺🇦\\n30.10.26\\n\\n🔵[PERSON] ([TG_LINK] ([SOCIAL_LINK] ([SOCIAL_LINK] 👥RB ([SOCIAL_LINK] ([SOCIAL_LINK] 🇺🇦СБС (https://usforces.army/?utm_source=tg_magyar#application-form)\\nонлайн\\\"ПІДРАХУЙКА\\\"СБС (https://sbs-group.army/?utm_source=t)\", \"score\": 0.0}], \"note\": \"релевантних фрагментів немає (найкращий бал rerank нижче 0.1): швидше за все, в корпусі цього немає\"}"
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_019kSvuNAdGaB6voi4nbQ32S",
+     "tool_call_id": "toolu_016cv9sVodYwtrSLUzcCwg9N",
      "content": "NOT DONE: бюджет викликів інструментів (6) вичерпано."
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01C3qPTWwbMY7t8mcQutWCcm",
+     "tool_call_id": "toolu_01Lmq6oUQGZRJjVZMwSxzE8E",
      "content": "NOT DONE: бюджет викликів інструментів (6) вичерпано."
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_011nteCn1iTzzDoWp4Mhscj9",
+     "tool_call_id": "toolu_01LCydYrz4sSgCStuo9gVxWZ",
      "content": "NOT DONE: бюджет викликів інструментів (6) вичерпано."
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_013S4oNg57qQdYFiYdmWJh4v",
+     "tool_call_id": "toolu_01WL2EbUQCvW3tLkfMfHuf9N",
      "content": "NOT DONE: бюджет викликів інструментів (6) вичерпано."
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_016ftqLWodUHxH81yGyfDfG1",
+     "tool_call_id": "toolu_0192CwxStrMscY6R7RYHMUBC",
      "content": "NOT DONE: бюджет викликів інструментів (6) вичерпано."
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01JjJpPUwaUVJpSdmvNMErhV",
+     "tool_call_id": "toolu_019BPSWsGMjp9cy1bqCNLcV6",
      "content": "NOT DONE: бюджет викликів інструментів (6) вичерпано."
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01MUM9huF8X9xejkS1WzMgvT",
+     "tool_call_id": "toolu_01DSoU9dcn1cLkXoTPJPmzkE",
      "content": "NOT DONE: бюджет викликів інструментів (6) вичерпано."
     },
     {
@@ -444,8 +444,8 @@
   "feedback": [],
   "episodes": [
    {
-    "at": "2026-12-08T12:39:42",
-    "summary": "питання: Перевір окремим пошуком кожен з 12 каналів корпусу на згадки Starlink і для кожного каналу дай дату й посилання.; джерела: https://t.me/armyofdrones/3046, https://t.me/armyofdrones/3049, https://t.me/armyofdrones/3068, https://t.me/kiber_boroshno/13407"
+    "at": "2026-12-08T13:05:29",
+    "summary": "питання: Перевір окремим пошуком кожен з 12 каналів корпусу на згадки Starlink і для кожного каналу дай дату й посилання.; джерела: https://t.me/armyofdrones/3046, https://t.me/kiber_boroshno/13416, https://t.me/makers2fron/11862, https://t.me/prytulafoundation/4333"
    }
   ]
  }

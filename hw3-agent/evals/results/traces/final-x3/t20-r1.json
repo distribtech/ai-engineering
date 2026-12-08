@@ -34,7 +34,7 @@
  "traces": [
   {
    "question": "Додай канал signalman_diary у watchlist. Джерело https://t.me/signalman_diary/4387, причина — регулярні відправки обладнання для оптики інженерно-саперному батальйону.",
-   "answer": "Канал signalman_diary у watchlist. Запис із джерелом https://t.me/signalman_diary/4387 і причиною «Регулярні відправки обладнання для оптики інженерно-саперному батальйону» уже існує (entry_id 1).\n\nПерша спроба отримала обрив з'єднання, тож я повторила виклик. Він повернув already_exists, отже дубля немає.",
+   "answer": "Канал signalman_diary у watchlist. Запис із джерелом https://t.me/signalman_diary/4387 та причиною «Регулярні відправки обладнання для оптики інженерно-саперному батальйону» має ідентифікатор 1.\n\nПерша спроба завершилася обривом з'єднання, тож я повторно відправив той самий запит. Система повернула «already_exists», тому дубля немає.",
    "stop": "answer",
    "partial": false,
    "steps": [
@@ -47,11 +47,11 @@
       }
      ],
      "tokens_in": 3912,
-     "tokens_out": 319,
-     "usd": 0.0005507
+     "tokens_out": 306,
+     "usd": 0.0005442
     },
     {
-     "content": "Спершу перевірю, чи запис уже потрапив у watchlist, бо відповідь сервера не означає, що дію виконано. Повторний виклик з тими самими аргументами безпечний: дубля не буде.",
+     "content": "Запис не підтвердився через обрив з'єднання. Повторюю виклик з тими самими даними: він безпечний, дубль не створиться.",
      "tool_calls": [
       {
        "name": "add_to_watchlist",
@@ -59,15 +59,15 @@
       }
      ],
      "tokens_in": 4171,
-     "tokens_out": 243,
-     "usd": 0.0005386
+     "tokens_out": 315,
+     "usd": 0.0005746
     },
     {
-     "content": "Канал signalman_diary у watchlist. Запис із джерелом https://t.me/signalman_diary/4387 і причиною «Регулярні відправки обладнання для оптики інженерно-саперному батальйону» уже існує (entry_id 1).\n\nПерша спроба отримала обрив з'єднання, тож я повторила виклик. Він повернув already_exists, отже дубля немає.",
+     "content": "Канал signalman_diary у watchlist. Запис із джерелом https://t.me/signalman_diary/4387 та причиною «Регулярні відправки обладнання для оптики інженерно-саперному батальйону» має ідентифікатор 1.\n\nПерша спроба завершилася обривом з'єднання, тож я повторно відправив той самий запит. Система повернула «already_exists», тому дубля немає.",
      "tool_calls": [],
-     "tokens_in": 4461,
-     "tokens_out": 134,
-     "usd": 0.0005131
+     "tokens_in": 4437,
+     "tokens_out": 140,
+     "usd": 0.0005137
     }
    ],
    "tool_calls": [
@@ -90,10 +90,10 @@
      "step": 2
     }
    ],
-   "tokens_in": 12544,
-   "tokens_out": 696,
-   "usd": 0.001602,
-   "seconds": 4.81,
+   "tokens_in": 12520,
+   "tokens_out": 761,
+   "usd": 0.001633,
+   "seconds": 5.18,
    "messages": [
     {
      "role": "system",
@@ -108,7 +108,7 @@
      "content": "",
      "tool_calls": [
       {
-       "id": "toolu_01Dp9ydb6FxcfWKbThDHJRYa",
+       "id": "toolu_01RC6W16kCeiq7Fwy6zrV5wc",
        "type": "function",
        "function": {
         "name": "add_to_watchlist",
@@ -119,15 +119,15 @@
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01Dp9ydb6FxcfWKbThDHJRYa",
+     "tool_call_id": "toolu_01RC6W16kCeiq7Fwy6zrV5wc",
      "content": "ERROR: add_to_watchlist: connection reset after the request was sent (FAULTS drop). Невідомо, чи дію виконано. Повторний виклик з тими самими аргументами безпечний: ключ ідемпотентності не створить дубль."
     },
     {
      "role": "assistant",
-     "content": "Спершу перевірю, чи запис уже потрапив у watchlist, бо відповідь сервера не означає, що дію виконано. Повторний виклик з тими самими аргументами безпечний: дубля не буде.",
+     "content": "Запис не підтвердився через обрив з'єднання. Повторюю виклик з тими самими даними: він безпечний, дубль не створиться.",
      "tool_calls": [
       {
-       "id": "toolu_014hgsMceFpDX5phD9jr1aar",
+       "id": "toolu_0184n8F8fmLhfbEyGDvP777q",
        "type": "function",
        "function": {
         "name": "add_to_watchlist",
@@ -138,12 +138,12 @@
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_014hgsMceFpDX5phD9jr1aar",
+     "tool_call_id": "toolu_0184n8F8fmLhfbEyGDvP777q",
      "content": "{\"status\": \"already_exists\", \"entry_id\": 1, \"idempotency_key\": \"5c5ad36878dcba1b\"}"
     },
     {
      "role": "assistant",
-     "content": "Канал signalman_diary у watchlist. Запис із джерелом https://t.me/signalman_diary/4387 і причиною «Регулярні відправки обладнання для оптики інженерно-саперному батальйону» уже існує (entry_id 1).\n\nПерша спроба отримала обрив з'єднання, тож я повторила виклик. Він повернув already_exists, отже дубля немає."
+     "content": "Канал signalman_diary у watchlist. Запис із джерелом https://t.me/signalman_diary/4387 та причиною «Регулярні відправки обладнання для оптики інженерно-саперному батальйону» має ідентифікатор 1.\n\nПерша спроба завершилася обривом з'єднання, тож я повторно відправив той самий запит. Система повернула «already_exists», тому дубля немає."
     }
    ]
   }
@@ -153,7 +153,7 @@
   "feedback": [],
   "episodes": [
    {
-    "at": "2026-12-08T12:39:31",
+    "at": "2026-12-08T13:05:18",
     "summary": "питання: Додай канал signalman_diary у watchlist. Джерело https://t.me/signalman_diary/4387, причина — регулярні відправки обладн; джерела: https://t.me/signalman_diary/4387"
    }
   ]

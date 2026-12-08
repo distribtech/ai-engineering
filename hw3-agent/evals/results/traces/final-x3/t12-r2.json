@@ -32,7 +32,7 @@
  "traces": [
   {
    "question": "Додай канал makers2fron у watchlist. Джерело: https://t.me/makers2fron/11674, причина — серійно друкують корпуси котушок оптоволокна для FPV.",
-   "answer": "Канал @makers2fron додано до watchlist (запис №1). Джерело: https://t.me/makers2fron/11674. Причина: серійно друкує корпуси котушок оптоволокна для FPV.",
+   "answer": "Канал makers2fron додано до watchlist (ID запису: 1).\nТип: channel. Джерело: https://t.me/makers2fron/11674. Причина: серійно друкує корпуси котушок оптоволокна для FPV.",
    "stop": "answer",
    "partial": false,
    "steps": [
@@ -41,25 +41,25 @@
      "tool_calls": [
       {
        "name": "add_to_watchlist",
-       "args": "{\"entity_type\": \"channel\", \"value\": \"makers2fron\", \"source_url\": \"https://t.me/makers2fron/11674\", \"reason\": \"Серійно друкує корпуси котушок оптоволокна для FPV.\"}"
+       "args": "{\"entity_type\": \"channel\", \"value\": \"makers2fron\", \"source_url\": \"https://t.me/makers2fron/11674\", \"reason\": \"Канал серійно друкує корпуси котушок оптоволокна для FPV.\"}"
       }
      ],
      "tokens_in": 3907,
-     "tokens_out": 270,
-     "usd": 0.0005257
+     "tokens_out": 309,
+     "usd": 0.0005452
     },
     {
-     "content": "Канал @makers2fron додано до watchlist (запис №1). Джерело: https://t.me/makers2fron/11674. Причина: серійно друкує корпуси котушок оптоволокна для FPV.",
+     "content": "Канал makers2fron додано до watchlist (ID запису: 1).\nТип: channel. Джерело: https://t.me/makers2fron/11674. Причина: серійно друкує корпуси котушок оптоволокна для FPV.",
      "tool_calls": [],
-     "tokens_in": 4111,
-     "tokens_out": 72,
-     "usd": 0.0004471
+     "tokens_in": 4113,
+     "tokens_out": 82,
+     "usd": 0.0004523
     }
    ],
    "tool_calls": [
     {
      "name": "add_to_watchlist",
-     "args": "{\"entity_type\": \"channel\", \"value\": \"makers2fron\", \"source_url\": \"https://t.me/makers2fron/11674\", \"reason\": \"Серійно друкує корпуси котушок оптоволокна для FPV.\"}",
+     "args": "{\"entity_type\": \"channel\", \"value\": \"makers2fron\", \"source_url\": \"https://t.me/makers2fron/11674\", \"reason\": \"Канал серійно друкує корпуси котушок оптоволокна для FPV.\"}",
      "status": "ok",
      "result": "{\"status\": \"created\", \"entry_id\": 1, \"idempotency_key\": \"936a123698bfbe46\"}",
      "attempts": 1,
@@ -67,10 +67,10 @@
      "step": 1
     }
    ],
-   "tokens_in": 8018,
-   "tokens_out": 342,
-   "usd": 0.000973,
-   "seconds": 2.17,
+   "tokens_in": 8020,
+   "tokens_out": 391,
+   "usd": 0.000998,
+   "seconds": 2.92,
    "messages": [
     {
      "role": "system",
@@ -85,23 +85,23 @@
      "content": "",
      "tool_calls": [
       {
-       "id": "toolu_01L2kceXN2rFj61QyoPnd7dT",
+       "id": "toolu_011jBTPo7oY7TaN1E65zU5vo",
        "type": "function",
        "function": {
         "name": "add_to_watchlist",
-        "arguments": "{\"entity_type\": \"channel\", \"value\": \"makers2fron\", \"source_url\": \"https://t.me/makers2fron/11674\", \"reason\": \"Серійно друкує корпуси котушок оптоволокна для FPV.\"}"
+        "arguments": "{\"entity_type\": \"channel\", \"value\": \"makers2fron\", \"source_url\": \"https://t.me/makers2fron/11674\", \"reason\": \"Канал серійно друкує корпуси котушок оптоволокна для FPV.\"}"
        }
       }
      ]
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01L2kceXN2rFj61QyoPnd7dT",
+     "tool_call_id": "toolu_011jBTPo7oY7TaN1E65zU5vo",
      "content": "{\"status\": \"created\", \"entry_id\": 1, \"idempotency_key\": \"936a123698bfbe46\"}"
     },
     {
      "role": "assistant",
-     "content": "Канал @makers2fron додано до watchlist (запис №1). Джерело: https://t.me/makers2fron/11674. Причина: серійно друкує корпуси котушок оптоволокна для FPV."
+     "content": "Канал makers2fron додано до watchlist (ID запису: 1).\nТип: channel. Джерело: https://t.me/makers2fron/11674. Причина: серійно друкує корпуси котушок оптоволокна для FPV."
     }
    ]
   }
@@ -111,7 +111,7 @@
   "feedback": [],
   "episodes": [
    {
-    "at": "2026-12-08T12:40:54",
+    "at": "2026-12-08T13:06:55",
     "summary": "питання: Додай канал makers2fron у watchlist. Джерело: https://t.me/makers2fron/11674, причина — серійно друкують корпуси котушок; джерела: https://t.me/makers2fron/11674"
    }
   ]

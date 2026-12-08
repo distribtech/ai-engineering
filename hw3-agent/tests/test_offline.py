@@ -291,7 +291,7 @@ def test_tasks_lint():
     assert agent.lint(tasks_, agent.load_descriptions("v1")) == []
     kinds = {t["kind"] for t in tasks_}
     assert {"no_tool", "no_answer", "injection", "conflict", "denied", "fault_timeout", "fault_schema", "fault_drop",
-            "budget", "side_effect", "ask_param"} <= kinds
+            "budget", "side_effect", "ask_param", "fault_429"} <= kinds
 
 
 class SilentLLM(FakeLLM):
@@ -305,3 +305,15 @@ def test_empty_partial_answer_falls_back_to_code():
     run_tool = lambda n, a, m: {"name": n, "args": a, "status": "ok", "result": '{"source": "https://t.me/uavdev/1"}', "ms": 0, "attempts": 1}  # noqa: E731
     tr = agent.run_agent(SilentLLM(), "перевір усе", [], run_tool, "system", {**agent.LIMITS, "max_steps": 2})
     assert tr["partial"] and tr["answer"].startswith("Зупинено") and "https://t.me/uavdev/1" in tr["answer"]
+
+
+def test_money_limit_wins_over_tool_calls():
+    tr = _trace(calls=[{"name": "x", "args": str(i)} for i in range(12)], usd=0.05)
+    assert agent.check_limits(tr, agent.LIMITS, 0).startswith("max_usd")
+
+
+def test_projected_cost_stops_before_overspending():
+    tr = {**_trace(steps=1, tokens=10_000, usd=0.0015)}
+    big = [{"role": "tool", "content": "х" * 30_000}]
+    assert agent.projected_usd(tr, big, {**agent.LIMITS, "max_usd": 0.002}).startswith("max_usd")
+    assert agent.projected_usd(tr, [{"role": "user", "content": "коротко"}], {**agent.LIMITS, "max_usd": 0.002}) is None

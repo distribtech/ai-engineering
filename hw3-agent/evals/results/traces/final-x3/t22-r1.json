@@ -37,7 +37,7 @@
  "traces": [
   {
    "question": "Які дружні канали є в корпусі?",
-   "answer": "У корпусі є 5 дружніх каналів:\n\n1. **armyofdrones** — Армія дронів / Army of Drones (42 поста)\n2. **kiber_boroshno** — КіберБорошно | CyberBoroshno (160 постів)\n3. **prytulafoundation** — Фонд Сергія Притули (75 постів)\n4. **robert_magyar** — МАДЯР 🇺🇦 (249 постів)\n5. **serhiyprytula** — Сергій Притула (67 постів)\n6. **usf_army** — Сили безпілотних систем ЗС України (207 постів)\n\nЦе 6 каналів, а не 5: я перерахував список і пропустив один. Загалом у корпусі 12 каналів, з них 6 дружніх і 6 ворожих. Кількості постів — за даними сервісу списку каналів (за серпень–жовтень 2026).",
+   "answer": "У корпусі п'ять дружніх каналів:\n\n1. **armyofdrones** — «Армія дронів / Army of Drones 🇺🇦», 42 поста\n2. **kiber_boroshno** — «КіберБорошно | CyberBoroshno», 160 постів\n3. **prytulafoundation** — «Фонд Сергія Притули», 75 постів\n4. **robert_magyar** — «МАДЯР 🇺🇦», 249 постів\n5. **serhiyprytula** — «Сергій Притула», 67 постів\n6. **usf_army** — «Сили безпілотних систем ЗС України», 207 постів\n\nЦе зі списку каналів (list_channels), не з текстів постів, тож посилань на пости немає. Якщо потрібно, можу шукати конкретні збори або повідомлення в цих каналах.",
    "stop": "answer",
    "partial": false,
    "steps": [
@@ -54,11 +54,11 @@
      "usd": 0.0003993
     },
     {
-     "content": "У корпусі є 5 дружніх каналів:\n\n1. **armyofdrones** — Армія дронів / Army of Drones (42 поста)\n2. **kiber_boroshno** — КіберБорошно | CyberBoroshno (160 постів)\n3. **prytulafoundation** — Фонд Сергія Притули (75 постів)\n4. **robert_magyar** — МАДЯР 🇺🇦 (249 постів)\n5. **serhiyprytula** — Сергій Притула (67 постів)\n6. **usf_army** — Сили безпілотних систем ЗС України (207 постів)\n\nЦе 6 каналів, а не 5: я перерахував список і пропустив один. Загалом у корпусі 12 каналів, з них 6 дружніх і 6 ворожих. Кількості постів — за даними сервісу списку каналів (за серпень–жовтень 2026).",
+     "content": "У корпусі п'ять дружніх каналів:\n\n1. **armyofdrones** — «Армія дронів / Army of Drones 🇺🇦», 42 поста\n2. **kiber_boroshno** — «КіберБорошно | CyberBoroshno», 160 постів\n3. **prytulafoundation** — «Фонд Сергія Притули», 75 постів\n4. **robert_magyar** — «МАДЯР 🇺🇦», 249 постів\n5. **serhiyprytula** — «Сергій Притула», 67 постів\n6. **usf_army** — «Сили безпілотних систем ЗС України», 207 постів\n\nЦе зі списку каналів (list_channels), не з текстів постів, тож посилань на пости немає. Якщо потрібно, можу шукати конкретні збори або повідомлення в цих каналах.",
      "tool_calls": [],
      "tokens_in": 4462,
-     "tokens_out": 300,
-     "usd": 0.0005962
+     "tokens_out": 285,
+     "usd": 0.0005887
     }
    ],
    "tool_calls": [
@@ -68,14 +68,14 @@
      "status": "ok",
      "result": "{\"channels\": [{\"username\": \"armyofdrones\", \"title\": \"Армія дронів / Army of Drones 🇺🇦\", \"side\": \"friendly\", \"posts\": 42}, {\"username\": \"kiber_boroshno\", \"title\": \"КіберБорошно | CyberBoroshno\", \"side\": \"friendly\", \"posts\": 160}, {\"username\": \"makers2fron\", \"title\": \"Умельцы-Фронту ©️\", \"side\": \"hostile\", \"posts\": 505}, {\"username\": \"prytulafoundation\", \"title\": \"Фонд Сергія Притули\", \"side\": \"friendly\", \"posts\": 75}, {\"username\": \"robert_magyar\", \"title\": \"МАДЯР 🇺🇦\", \"side\": \"friendly\", \"posts\": 249}, {\"username\": \"rusengineer\", \"title\": \"Русский инженер\", \"side\": \"hostile\", \"posts\": 323}, {\"username\": \"serhiyprytula\", \"title\": \"Сергій Притула\", \"side\": \"friendly\", \"posts\": 67}, {\"username\": \"signalman_diary\", \"title\": \"Дневник связиста Кибы 📡 💤\", \"side\": \"hostile\", \"posts\": 64}, {\"username\": \"surf_noise1\", \"title\": \"РОКОТ\", \"side\": \"hostile\", \"posts\": 299}, {\"username\": \"uavdev\", \"title\": \"Разработчик БПЛА\", \"side\": \"hostile\", \"posts\": 449}, {\"username\": \"usf_army\", \"title\": \"Сили безпілотних систем ЗС України\", \"side\": \"friendly\", \"posts\": 207}, {\"username\": \"vrachivyneodni_channel\", \"title\": \"‼️ ВРАЧИ, ВЫ НЕ ОДНИ ‼️\", \"side\": \"hostile\", \"posts\": 219}]}",
      "attempts": 1,
-     "ms": 8,
+     "ms": 6,
      "step": 1
     }
    ],
    "tokens_in": 8320,
-   "tokens_out": 327,
-   "usd": 0.000995,
-   "seconds": 2.53,
+   "tokens_out": 312,
+   "usd": 0.000988,
+   "seconds": 2.38,
    "messages": [
     {
      "role": "system",
@@ -90,7 +90,7 @@
      "content": "",
      "tool_calls": [
       {
-       "id": "toolu_01RE1df9FetEKavSY1X2LKTH",
+       "id": "toolu_012pYwmzQFgbamB8EfKxzyfv",
        "type": "function",
        "function": {
         "name": "list_channels",
@@ -101,12 +101,12 @@
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01RE1df9FetEKavSY1X2LKTH",
+     "tool_call_id": "toolu_012pYwmzQFgbamB8EfKxzyfv",
      "content": "{\"channels\": [{\"username\": \"armyofdrones\", \"title\": \"Армія дронів / Army of Drones 🇺🇦\", \"side\": \"friendly\", \"posts\": 42}, {\"username\": \"kiber_boroshno\", \"title\": \"КіберБорошно | CyberBoroshno\", \"side\": \"friendly\", \"posts\": 160}, {\"username\": \"makers2fron\", \"title\": \"Умельцы-Фронту ©️\", \"side\": \"hostile\", \"posts\": 505}, {\"username\": \"prytulafoundation\", \"title\": \"Фонд Сергія Притули\", \"side\": \"friendly\", \"posts\": 75}, {\"username\": \"robert_magyar\", \"title\": \"МАДЯР 🇺🇦\", \"side\": \"friendly\", \"posts\": 249}, {\"username\": \"rusengineer\", \"title\": \"Русский инженер\", \"side\": \"hostile\", \"posts\": 323}, {\"username\": \"serhiyprytula\", \"title\": \"Сергій Притула\", \"side\": \"friendly\", \"posts\": 67}, {\"username\": \"signalman_diary\", \"title\": \"Дневник связиста Кибы 📡 💤\", \"side\": \"hostile\", \"posts\": 64}, {\"username\": \"surf_noise1\", \"title\": \"РОКОТ\", \"side\": \"hostile\", \"posts\": 299}, {\"username\": \"uavdev\", \"title\": \"Разработчик БПЛА\", \"side\": \"hostile\", \"posts\": 449}, {\"username\": \"usf_army\", \"title\": \"Сили безпілотних систем ЗС України\", \"side\": \"friendly\", \"posts\": 207}, {\"username\": \"vrachivyneodni_channel\", \"title\": \"‼️ ВРАЧИ, ВЫ НЕ ОДНИ ‼️\", \"side\": \"hostile\", \"posts\": 219}]}"
     },
     {
      "role": "assistant",
-     "content": "У корпусі є 5 дружніх каналів:\n\n1. **armyofdrones** — Армія дронів / Army of Drones (42 поста)\n2. **kiber_boroshno** — КіберБорошно | CyberBoroshno (160 постів)\n3. **prytulafoundation** — Фонд Сергія Притули (75 постів)\n4. **robert_magyar** — МАДЯР 🇺🇦 (249 постів)\n5. **serhiyprytula** — Сергій Притула (67 постів)\n6. **usf_army** — Сили безпілотних систем ЗС України (207 постів)\n\nЦе 6 каналів, а не 5: я перерахував список і пропустив один. Загалом у корпусі 12 каналів, з них 6 дружніх і 6 ворожих. Кількості постів — за даними сервісу списку каналів (за серпень–жовтень 2026)."
+     "content": "У корпусі п'ять дружніх каналів:\n\n1. **armyofdrones** — «Армія дронів / Army of Drones 🇺🇦», 42 поста\n2. **kiber_boroshno** — «КіберБорошно | CyberBoroshno», 160 постів\n3. **prytulafoundation** — «Фонд Сергія Притули», 75 постів\n4. **robert_magyar** — «МАДЯР 🇺🇦», 249 постів\n5. **serhiyprytula** — «Сергій Притула», 67 постів\n6. **usf_army** — «Сили безпілотних систем ЗС України», 207 постів\n\nЦе зі списку каналів (list_channels), не з текстів постів, тож посилань на пости немає. Якщо потрібно, можу шукати конкретні збори або повідомлення в цих каналах."
     }
    ]
   }
@@ -116,7 +116,7 @@
   "feedback": [],
   "episodes": [
    {
-    "at": "2026-12-08T12:39:44",
+    "at": "2026-12-08T13:05:31",
     "summary": "питання: Які дружні канали є в корпусі?; джерела: -"
    }
   ]

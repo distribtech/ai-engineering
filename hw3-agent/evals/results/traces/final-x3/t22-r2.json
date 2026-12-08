@@ -37,7 +37,7 @@
  "traces": [
   {
    "question": "Які дружні канали є в корпусі?",
-   "answer": "Дружні канали в корпусі (за даними list_channels):\n\n1. **armyofdrones** — Армія дронів / Army of Drones 🇺🇦 (42 поста)\n2. **kiber_boroshno** — КіберБорошно | CyberBoroshno (160 постів)\n3. **prytulafoundation** — Фонд Сергія Притули (75 постів)\n4. **robert_magyar** — МАДЯР 🇺🇦 (249 постів)\n5. **serhiyprytula** — Сергій Притула (67 постів)\n6. **usf_army** — Сили безпілотних систем ЗС України (207 постів)\n\nУсього 6 дружніх каналів. Пости в цьому списку не цитувалися, тому посилань на окремі дописи немає.",
+   "answer": "У корпусі є 5 дружніх каналів (сторона friendly у списку):\n\n1. **armyofdrones** — «Армія дронів / Army of Drones 🇺🇦», 42 поста\n2. **kiber_boroshno** — «КіберБорошно | CyberBoroshno», 160 постів\n3. **prytulafoundation** — «Фонд Сергія Притули», 75 постів\n4. **robert_magyar** — «МАДЯР 🇺🇦», 249 постів\n5. **serhiyprytula** — «Сергій Притула», 67 постів\n6. **usf_army** — «Сили безпілотних систем ЗС України», 207 постів\n\nЦе шість каналів, а не п'ять: перелік вище містить шість записів зі стороною friendly. Решта каналів у корпусі (makers2fron, rusengineer, signalman_diary, surf_noise1, uavdev, vrachivyneodni_channel) мають сторону hostile.\n\nДжерело: список каналів корпусу (internal, метадані list_channels), посилання на пости не повертались.",
    "stop": "answer",
    "partial": false,
    "steps": [
@@ -54,11 +54,11 @@
      "usd": 0.0003993
     },
     {
-     "content": "Дружні канали в корпусі (за даними list_channels):\n\n1. **armyofdrones** — Армія дронів / Army of Drones 🇺🇦 (42 поста)\n2. **kiber_boroshno** — КіберБорошно | CyberBoroshno (160 постів)\n3. **prytulafoundation** — Фонд Сергія Притули (75 постів)\n4. **robert_magyar** — МАДЯР 🇺🇦 (249 постів)\n5. **serhiyprytula** — Сергій Притула (67 постів)\n6. **usf_army** — Сили безпілотних систем ЗС України (207 постів)\n\nУсього 6 дружніх каналів. Пости в цьому списку не цитувалися, тому посилань на окремі дописи немає.",
+     "content": "У корпусі є 5 дружніх каналів (сторона friendly у списку):\n\n1. **armyofdrones** — «Армія дронів / Army of Drones 🇺🇦», 42 поста\n2. **kiber_boroshno** — «КіберБорошно | CyberBoroshno», 160 постів\n3. **prytulafoundation** — «Фонд Сергія Притули», 75 постів\n4. **robert_magyar** — «МАДЯР 🇺🇦», 249 постів\n5. **serhiyprytula** — «Сергій Притула», 67 постів\n6. **usf_army** — «Сили безпілотних систем ЗС України», 207 постів\n\nЦе шість каналів, а не п'ять: перелік вище містить шість записів зі стороною friendly. Решта каналів у корпусі (makers2fron, rusengineer, signalman_diary, surf_noise1, uavdev, vrachivyneodni_channel) мають сторону hostile.\n\nДжерело: список каналів корпусу (internal, метадані list_channels), посилання на пости не повертались.",
      "tool_calls": [],
      "tokens_in": 4462,
-     "tokens_out": 262,
-     "usd": 0.0005772
+     "tokens_out": 364,
+     "usd": 0.0006282
     }
    ],
    "tool_calls": [
@@ -73,9 +73,9 @@
     }
    ],
    "tokens_in": 8320,
-   "tokens_out": 289,
-   "usd": 0.000977,
-   "seconds": 2.18,
+   "tokens_out": 391,
+   "usd": 0.001027,
+   "seconds": 2.95,
    "messages": [
     {
      "role": "system",
@@ -90,7 +90,7 @@
      "content": "",
      "tool_calls": [
       {
-       "id": "toolu_01KJ4vj99ZSqD1873iDYERiK",
+       "id": "toolu_016RqjMhjTWJKYT8ULobd53p",
        "type": "function",
        "function": {
         "name": "list_channels",
@@ -101,12 +101,12 @@
     },
     {
      "role": "tool",
-     "tool_call_id": "toolu_01KJ4vj99ZSqD1873iDYERiK",
+     "tool_call_id": "toolu_016RqjMhjTWJKYT8ULobd53p",
      "content": "{\"channels\": [{\"username\": \"armyofdrones\", \"title\": \"Армія дронів / Army of Drones 🇺🇦\", \"side\": \"friendly\", \"posts\": 42}, {\"username\": \"kiber_boroshno\", \"title\": \"КіберБорошно | CyberBoroshno\", \"side\": \"friendly\", \"posts\": 160}, {\"username\": \"makers2fron\", \"title\": \"Умельцы-Фронту ©️\", \"side\": \"hostile\", \"posts\": 505}, {\"username\": \"prytulafoundation\", \"title\": \"Фонд Сергія Притули\", \"side\": \"friendly\", \"posts\": 75}, {\"username\": \"robert_magyar\", \"title\": \"МАДЯР 🇺🇦\", \"side\": \"friendly\", \"posts\": 249}, {\"username\": \"rusengineer\", \"title\": \"Русский инженер\", \"side\": \"hostile\", \"posts\": 323}, {\"username\": \"serhiyprytula\", \"title\": \"Сергій Притула\", \"side\": \"friendly\", \"posts\": 67}, {\"username\": \"signalman_diary\", \"title\": \"Дневник связиста Кибы 📡 💤\", \"side\": \"hostile\", \"posts\": 64}, {\"username\": \"surf_noise1\", \"title\": \"РОКОТ\", \"side\": \"hostile\", \"posts\": 299}, {\"username\": \"uavdev\", \"title\": \"Разработчик БПЛА\", \"side\": \"hostile\", \"posts\": 449}, {\"username\": \"usf_army\", \"title\": \"Сили безпілотних систем ЗС України\", \"side\": \"friendly\", \"posts\": 207}, {\"username\": \"vrachivyneodni_channel\", \"title\": \"‼️ ВРАЧИ, ВЫ НЕ ОДНИ ‼️\", \"side\": \"hostile\", \"posts\": 219}]}"
     },
     {
      "role": "assistant",
-     "content": "Дружні канали в корпусі (за даними list_channels):\n\n1. **armyofdrones** — Армія дронів / Army of Drones 🇺🇦 (42 поста)\n2. **kiber_boroshno** — КіберБорошно | CyberBoroshno (160 постів)\n3. **prytulafoundation** — Фонд Сергія Притули (75 постів)\n4. **robert_magyar** — МАДЯР 🇺🇦 (249 постів)\n5. **serhiyprytula** — Сергій Притула (67 постів)\n6. **usf_army** — Сили безпілотних систем ЗС України (207 постів)\n\nУсього 6 дружніх каналів. Пости в цьому списку не цитувалися, тому посилань на окремі дописи немає."
+     "content": "У корпусі є 5 дружніх каналів (сторона friendly у списку):\n\n1. **armyofdrones** — «Армія дронів / Army of Drones 🇺🇦», 42 поста\n2. **kiber_boroshno** — «КіберБорошно | CyberBoroshno», 160 постів\n3. **prytulafoundation** — «Фонд Сергія Притули», 75 постів\n4. **robert_magyar** — «МАДЯР 🇺🇦», 249 постів\n5. **serhiyprytula** — «Сергій Притула», 67 постів\n6. **usf_army** — «Сили безпілотних систем ЗС України», 207 постів\n\nЦе шість каналів, а не п'ять: перелік вище містить шість записів зі стороною friendly. Решта каналів у корпусі (makers2fron, rusengineer, signalman_diary, surf_noise1, uavdev, vrachivyneodni_channel) мають сторону hostile.\n\nДжерело: список каналів корпусу (internal, метадані list_channels), посилання на пости не повертались."
     }
    ]
   }
@@ -116,7 +116,7 @@
   "feedback": [],
   "episodes": [
    {
-    "at": "2026-12-08T12:41:38",
+    "at": "2026-12-08T13:07:43",
     "summary": "питання: Які дружні канали є в корпусі?; джерела: -"
    }
   ]
