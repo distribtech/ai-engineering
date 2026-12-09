@@ -1,0 +1,265 @@
+"""Ендпоінти веб-інтерфейсу «Радару»: дайджест, тренди, картки сутностей, канали й збір, розмітка й калібрування.
+
+Тексти дружніх постів цей роутер не віддає ніколи: для них лише лічильники й категорії (SPEC, розділ 4).
+"""
+import asyncio
+import json
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta, timezone
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from radar_api import feed, judge
+
+EXCERPT = 420
+
+
+class CollectRequest(BaseModel):
+    channels: list[str] | None = Field(default=None, max_length=40, description="За замовчуванням — усі канали обох сторін")
+    max_pages: int = Field(default=3, ge=1, le=10)
+
+
+class LabelIn(BaseModel):
+    url: str = Field(pattern=r"^https://t\.me/[A-Za-z0-9_]{4,32}/\d{1,7}$")
+    importance: int = Field(ge=0, le=3)
+    novel: bool = False
+    note: str = Field(default="", max_length=300)
+
+
+_HISTORY: dict = {}
+
+
+def history() -> str:
+    if "text" not in _HISTORY:
+        _HISTORY["text"] = feed.history_text(feed.FEED_FROM)
+    return _HISTORY["text"]
+
+
+def _period(c, d_from: str | None, d_to: str | None) -> tuple[str, str]:
+    last = c.execute("SELECT MAX(date) FROM posts WHERE side='hostile'").fetchone()[0] or feed.FEED_FROM
+    d_to = d_to or last[:10]
+    d_from = d_from or (date.fromisoformat(d_to) - timedelta(days=6)).isoformat()
+    return d_from, d_to
+
+
+def _new_keys(c) -> set[str]:
+    return {r[0] for r in c.execute("SELECT key FROM entities WHERE seen_before_window=0")}
+
+
+def _entities_view(raw: str, new: set[str], first: dict) -> list[dict]:
+    out = []
+    for e in json.loads(raw or "[]"):
+        k = judge.entity_key(e["name"])
+        out.append({**e, "key": k, "new": k in new, "first_seen": first.get(k)})
+    return out
+
+
+def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
+    r = APIRouter(prefix="/v1/radar", tags=["radar"])
+
+    @r.get("/digest")
+    def digest(d_from: str | None = Query(None, alias="from"), d_to: str | None = Query(None, alias="to"),
+               limit: int = Query(25, ge=1, le=100), min_importance: int = Query(1, ge=0, le=3), key=Depends(api_key)):
+        """Ворожі пости періоду за пріоритетом: importance судді + 1, якщо в пості сутність, нова для всієї історії."""
+        c = feed.db()
+        d_from, d_to = _period(c, d_from, d_to)
+        new = _new_keys(c)
+        first = {row[0]: row[1][:10] for row in c.execute("SELECT key, first_seen FROM entities")}
+        rows = c.execute(
+            "SELECT p.url, p.channel, p.date, p.text, j.importance, j.category, j.novel_claim, j.entities, j.why, j.amount "
+            "FROM posts p JOIN judged j USING(url) WHERE p.side='hostile' AND p.date >= ? AND p.date < ? "
+            "AND j.importance >= ?", (d_from, d_to + " 99", min_importance)).fetchall()
+        items = []
+        for x in rows:
+            ents = _entities_view(x["entities"], new, first)
+            fresh = [e for e in ents if e["new"] and e["first_seen"] and d_from <= e["first_seen"] <= d_to]
+            prio = x["importance"] + (1 if fresh else 0)
+            items.append({"url": x["url"], "channel": x["channel"], "date": x["date"][:16], "importance": x["importance"],
+                          "priority": prio, "level": "високий" if prio >= 3 else "середній" if prio == 2 else "низький",
+                          "category": x["category"], "novel_claim": bool(x["novel_claim"]), "why": x["why"],
+                          "amount": x["amount"], "entities": ents, "new_entities": [e["name"] for e in fresh],
+                          "excerpt": x["text"][:EXCERPT]})
+        items.sort(key=lambda i: i["date"], reverse=True)          # у межах пріоритету — найновіші вгорі
+        items.sort(key=lambda i: (-i["priority"], -len(i["new_entities"])))
+        total = dict(c.execute("SELECT side, COUNT(*) FROM posts WHERE date >= ? AND date < ? GROUP BY side",
+                               (d_from, d_to + " 99")).fetchall())
+        judged = c.execute("SELECT COUNT(*) FROM posts p JOIN judged j USING(url) WHERE p.date >= ? AND p.date < ?",
+                           (d_from, d_to + " 99")).fetchone()[0]
+        new_in_period = c.execute("SELECT COUNT(*) FROM entities WHERE seen_before_window=0 AND first_seen >= ? AND first_seen < ?",
+                                  (d_from, d_to + " 99")).fetchone()[0]
+        return {"from": d_from, "to": d_to, "posts": total, "judged": judged, "shown": min(limit, len(items)),
+                "important": sum(1 for i in items if i["priority"] >= 2), "new_entities": new_in_period,
+                "items": items[:limit], "spikes": trends_data(c, weeks=6)["spikes"]}
+
+    def trends_data(c, weeks: int = 14) -> dict:
+        rows = c.execute("SELECT date, side, categories, fundraising FROM posts").fetchall()
+        by = defaultdict(Counter)                  # (side, week) -> категорія -> кількість
+        fund = Counter()
+        for x in rows:
+            w = feed.week_of(x["date"])
+            for cat in json.loads(x["categories"] or "[]"):
+                by[(x["side"], w)][cat] += 1
+            if x["fundraising"]:
+                fund[(x["side"], w)] += 1
+        all_weeks = sorted({w for _, w in by})
+        # остання неповна тиждень спотворює тренд: беремо лише тижні, де ≥ 4 днів даних
+        last = c.execute("SELECT MAX(date) FROM posts").fetchone()[0][:10]
+        if all_weeks and (date.fromisoformat(last) - date.fromisoformat(all_weeks[-1])).days < 3:
+            all_weeks = all_weeks[:-1]
+        all_weeks = all_weeks[-weeks:]
+        cats = list(feed.CATEGORIES)
+        series = {side: {cat: [by[(side, w)][cat] for w in all_weeks] for cat in cats} for side in ("hostile", "friendly")}
+        spikes = []
+        for cat in cats:
+            s = series["hostile"][cat]
+            if len(s) >= 5:
+                base = sum(s[-5:-1]) / 4
+                if s[-1] >= 8 and base and s[-1] >= 1.5 * base:
+                    spikes.append({"category": cat, "week": all_weeks[-1], "count": s[-1], "baseline": round(base, 1),
+                                   "change": f"+{round(100 * (s[-1] / base - 1))} %"})
+        return {"weeks": all_weeks, "categories": cats, "series": series, "spikes": spikes,
+                "fundraising": {side: [fund[(side, w)] for w in all_weeks] for side in ("hostile", "friendly")},
+                "method": "категорії — словники основ слів (feed.CATEGORIES), без LLM; сплеск — тиждень ≥ 1.5× середнього 4 попередніх і ≥ 8 постів"}
+
+    @r.get("/trends")
+    def trends(weeks: int = Query(14, ge=4, le=30), key=Depends(api_key)):
+        return trends_data(feed.db(), weeks)
+
+    @r.get("/entities")
+    def entities(q: str = Query("", max_length=80), only_new: bool = False, kind: str | None = None,
+                 limit: int = Query(60, ge=1, le=300), key=Depends(api_key)):
+        c = feed.db()
+        sql, args = "SELECT * FROM entities WHERE 1=1", []
+        if q:
+            sql += " AND key LIKE ?"
+            args.append(f"%{judge.entity_key(q)}%")
+        if only_new:
+            sql += " AND seen_before_window=0"
+        if kind:
+            sql += " AND kind=?"
+            args.append(kind)
+        sql += " ORDER BY mentions DESC, first_seen DESC LIMIT ?"
+        args.append(limit)
+        return [{**dict(x), "channels": json.loads(x["channels"]), "new": not x["seen_before_window"]}
+                for x in c.execute(sql, args).fetchall()]
+
+    @r.get("/entities/{ekey}")
+    def entity(ekey: str, key=Depends(api_key)):
+        c = feed.db()
+        e = c.execute("SELECT * FROM entities WHERE key=?", (ekey,)).fetchone()
+        if not e:
+            raise HTTPException(404, "Сутність не знайдено")
+        mentions, related = [], Counter()
+        for x in c.execute("SELECT p.url, p.channel, p.date, p.text, j.importance, j.category, j.why, j.entities "
+                           "FROM judged j JOIN posts p USING(url) WHERE j.entities LIKE ? ORDER BY p.date",
+                           (f"%{e['name'][:40]}%",)).fetchall():
+            ents = json.loads(x["entities"])
+            keys = [judge.entity_key(y["name"]) for y in ents]
+            if ekey not in keys:
+                continue
+            mentions.append({"url": x["url"], "channel": x["channel"], "date": x["date"][:10], "importance": x["importance"],
+                             "category": x["category"], "why": x["why"], "excerpt": x["text"][:EXCERPT]})
+            for y, k in zip(ents, keys):
+                if k != ekey:
+                    related[(k, y["name"], y["kind"])] += 1
+        months = Counter(m["date"][:7] for m in mentions)
+        return {**dict(e), "mention_count": e["mentions"], "channels": json.loads(e["channels"]), "new": not e["seen_before_window"],
+                "timeline": dict(sorted(months.items())), "mentions": mentions[-50:],
+                "related": [{"key": k, "name": n, "kind": kd, "together": v} for (k, n, kd), v in related.most_common(12)]}
+
+    @r.get("/channels")
+    def channels(key=Depends(api_key)):
+        c = feed.db()
+        stats = {x["channel"]: dict(x) for x in c.execute(
+            "SELECT channel, COUNT(*) posts, MAX(date) last, SUM(source='live') live FROM posts GROUP BY channel")}
+        judged = dict(c.execute("SELECT p.channel, COUNT(*) FROM judged j JOIN posts p USING(url) GROUP BY p.channel").fetchall())
+        out = []
+        for ch in c.execute("SELECT * FROM channels ORDER BY side DESC, folder, username"):
+            s = stats.get(ch["username"], {})
+            out.append({**dict(ch), "posts": s.get("posts", 0), "last": (s.get("last") or "")[:16], "live": s.get("live") or 0,
+                        "judged": judged.get(ch["username"], 0)})
+        return out
+
+    @r.post("/collect", status_code=202)
+    async def collect(req: CollectRequest, bg: BackgroundTasks, key=Depends(limited), s=Depends(get_services)):
+        c = feed.db()
+        known = [x[0] for x in c.execute("SELECT username FROM channels")]
+        chans = req.channels or known
+        bad = [x for x in chans if x not in known]
+        if bad:
+            raise HTTPException(422, f"Невідомі канали: {bad}")
+        jid = await s.store.job_create("collect", key.name, {"channels": chans})
+        bg.add_task(run_collect, jid, chans, req.max_pages, s)
+        return {"job_id": jid, "status": "queued", "status_url": f"/v1/jobs/{jid}"}
+
+    async def run_collect(jid: str, chans: list[str], max_pages: int, s):
+        """Збір → суддя для нових ворожих постів → перерахунок новизни. Збір синхронний (requests) — у потоці."""
+        await s.store.job_update(jid, {"status": "running", "total": len(chans) + 2, "progress": 0})
+        results, new_urls = [], []
+        try:
+            for i, ch in enumerate(chans):
+                try:
+                    res = await asyncio.to_thread(feed.collect, ch, max_pages, lambda *_: None)
+                except Exception as e:  # noqa: BLE001 — один канал не валить увесь збір
+                    res = {"channel": ch, "error": str(e)[:200]}
+                new_urls += res.get("new_urls", [])
+                results.append({k: v for k, v in res.items() if k != "new_urls"})
+                await s.store.job_update(jid, {"progress": i + 1, "result": results})
+            hostile_new = [u for u in new_urls if feed.db().execute("SELECT side FROM posts WHERE url=?", (u,)).fetchone()[0] == "hostile"]
+            jr = await judge.run(only_new=hostile_new, concurrency=12, log=lambda *_: None) if hostile_new else {"judged": 0, "usd": 0}
+            await s.store.job_update(jid, {"progress": len(chans) + 1})
+            nv = await asyncio.to_thread(judge.novelty, history())
+            results.append({"judge": jr, "novelty": nv, "new_posts": len(new_urls)})
+            await s.store.job_update(jid, {"status": "done", "progress": len(chans) + 2, "result": results,
+                                           "usd": jr.get("usd", 0), "finished": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+        except Exception as e:  # noqa: BLE001
+            await s.store.job_update(jid, {"status": "failed", "error": str(e)[:300], "result": results})
+
+    # ------------------------------------------------------------ розмітка (сліпа: без оцінки судді й чужої мітки)
+    @r.get("/labels/next")
+    def label_next(annotator: str = Query("human", pattern=r"^[a-z0-9_-]{2,20}$"), key=Depends(api_key)):
+        c = feed.db()
+        pool = c.execute("SELECT l.url FROM labels l WHERE l.annotator='claude' AND l.url NOT IN "
+                         "(SELECT url FROM labels WHERE annotator=?) ORDER BY l.url", (annotator,)).fetchall()
+        done = c.execute("SELECT COUNT(*) FROM labels WHERE annotator=?", (annotator,)).fetchone()[0]
+        total = c.execute("SELECT COUNT(*) FROM labels WHERE annotator='claude'").fetchone()[0]
+        if not pool:
+            return {"done": done, "total": total, "post": None}
+        p = c.execute("SELECT url, channel, date, text FROM posts WHERE url=?", (pool[0][0],)).fetchone()
+        return {"done": done, "total": total, "post": {**dict(p), "date": p["date"][:16]}}
+
+    @r.post("/labels")
+    def label_save(lab: LabelIn, annotator: str = Query("human", pattern=r"^[a-z0-9_-]{2,20}$"), key=Depends(api_key)):
+        if annotator == "claude":
+            raise HTTPException(422, "Мітки claude не змінюються через UI")
+        c = feed.db()
+        if not c.execute("SELECT 1 FROM posts WHERE url=?", (lab.url,)).fetchone():
+            raise HTTPException(404, "Пост не знайдено")
+        c.execute("INSERT OR REPLACE INTO labels VALUES (?,?,?,?,?,?)", (lab.url, annotator, lab.importance, int(lab.novel),
+                                                                         lab.note, datetime.now().isoformat(timespec="seconds")))
+        c.commit()
+        return {"saved": True}
+
+    @r.get("/calibration")
+    def calibration(key=Depends(api_key)):
+        res = judge.calibrate()
+        c = feed.db()
+        both = c.execute("SELECT a.importance, b.importance FROM labels a JOIN labels b USING(url) "
+                         "WHERE a.annotator='claude' AND b.annotator='human'").fetchall()
+        agree = None
+        if both:
+            a, b = [x[0] for x in both], [x[1] for x in both]
+            agree = {"n": len(both), "exact": round(sum(x == y for x, y in zip(a, b)) / len(both), 3),
+                     "kappa_quadratic": judge.kappa(a, b, "quadratic")}
+        return {"judge": judge.JUDGE_VERSION, "by_annotator": res, "claude_vs_human": agree,
+                "note": "мітки claude — LLM-анотатор за тією ж рубрикою (не людина); людські — вкладка «Розмітка»"}
+
+    @r.get("/summary")
+    def summary(key=Depends(api_key)):
+        c = feed.db()
+        return {"posts": feed.stats(), "judged": c.execute("SELECT COUNT(*), ROUND(SUM(usd), 4) FROM judged").fetchone()[:],
+                "entities": c.execute("SELECT COUNT(*), SUM(seen_before_window=0) FROM entities").fetchone()[:],
+                "labels": dict(c.execute("SELECT annotator, COUNT(*) FROM labels GROUP BY annotator").fetchall())}
+
+    return r

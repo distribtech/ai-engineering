@@ -1,5 +1,5 @@
 # Усе однією командою: make run  (потрібні Docker, uv, ключ OPENROUTER_API_KEY і API_KEYS у .env; індекс ДЗ2 — make -C ../hw2-rag db index)
-.PHONY: run install redis test serve eval bench up down
+.PHONY: run install redis test serve eval bench up down radar radar-judge
 
 run: install redis test eval
 
@@ -27,3 +27,16 @@ up:
 
 down:
 	docker compose down
+
+# «Радар»: стрічка з Collector → output/radar.db, вердикти судді й мітки з data/ (без повторної оплати), новизна, калібрування
+radar:
+	uv run python -m radar_api.feed load
+	uv run python -m radar_api.judge import
+	uv run python -m radar_api.judge novelty
+	uv run python -m radar_api.judge calibrate
+
+# суддя для постів без вердикту (нові з живого збору), потім експорт у data/ для git (~$0.0004 за пост)
+radar-judge:
+	uv run python -m radar_api.judge run
+	uv run python -m radar_api.judge novelty
+	uv run python -m radar_api.judge export

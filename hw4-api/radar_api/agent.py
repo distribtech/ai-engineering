@@ -33,7 +33,8 @@ PII_NOTE = ("\n\n(Примітка системи: {tags} — персональ
 
 def dont_know(answer: str) -> bool:
     a = (answer or "").lower()
-    return any(x in a for x in NOT_FOUND) and "https://t.me/" not in a
+    head = a[:160]                       # відмова на початку відповіді, навіть якщо далі — схожий пост для контексту
+    return any(x in head for x in NOT_FOUND) or (any(x in a for x in NOT_FOUND) and "https://t.me/" not in a)
 
 
 class RadarAgent:

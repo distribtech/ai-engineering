@@ -8,7 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr t
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-# torch без CUDA: образ на ~2 ГБ менший; bge-m3 і reranker на CPU дають ~1–3 с на пошук (REPORT.md)
+# torch без CUDA: образ на ~2 ГБ менший і запускається без GPU, але reranker на CPU — ~1.5 хв на пошук
+# (на GPU 0.2 с). Для демо й бенчмарку — локальний запуск на GPU: make serve
 RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
 COPY hw2-rag/pyproject.toml hw2-rag/README.md hw2-rag/
 COPY hw2-rag/src hw2-rag/src

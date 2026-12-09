@@ -47,6 +47,9 @@ def warm_tool_threads():
     """Кожен потік пулу один раз викликає reranker, поки відеопам'ять вільна: cuBLAS-handles створюються зараз."""
     import threading
     tools.search_posts(tools.SearchArgs(query="прогрів", k=1))      # спершу одне завантаження моделей, без гонки
+    import torch
+    if not torch.cuda.is_available():       # на CPU handles немає, а 8 паралельних rerank лише забивають ядра
+        return
     barrier = threading.Barrier(TOOL_WORKERS)
 
     def warm():

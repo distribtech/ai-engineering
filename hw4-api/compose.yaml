@@ -38,6 +38,9 @@ services:
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: postgresql://rag:rag@db:5432/tgrag
       FALLBACK_URL: http://host.docker.internal:11434/v1
+      # образ без CUDA: reranker на CPU рахує 30 кандидатів ~1.5 хв (на GPU — 0.2 с), тож таймаути ширші
+      TOOL_TIMEOUT: "180"
+      MAX_SECONDS: "600"
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["8040:8040"]
     volumes: [hfcache:/models, ./logs:/app/hw4-api/logs]

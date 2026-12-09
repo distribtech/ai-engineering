@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from radar_api import config
@@ -154,6 +154,12 @@ def create_app(services: Services | None = None, warmup: bool = True) -> FastAPI
 
     app.state.get_llm = get_llm
     app.state.get_services = get_services
+    from radar_api.radar import make_router      # веб-інтерфейс «Радару»: дайджест, тренди, сутності, збір, розмітка
+    app.include_router(make_router(api_key, limited, get_services, get_llm))
+
+    @app.get("/", include_in_schema=False)
+    async def ui():
+        return FileResponse(config.ROOT / "radar_api" / "static" / "index.html")
 
     # ------------------------------------------------------------ спільна логіка /ask і /ask/stream
     async def run_ask(req: AskRequest, key: ApiKey, s: Services, llm, endpoint: str, emit=None) -> tuple[dict, Trace]:

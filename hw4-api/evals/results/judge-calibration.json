@@ -1,0 +1,33 @@
+{
+ "judge": "judge-v1",
+ "claude": {
+  "n": 60,
+  "exact": 0.65,
+  "within_1": 0.983,
+  "kappa_quadratic": 0.747,
+  "important_accuracy": 0.9,
+  "important_kappa": 0.64,
+  "judge_overrates": 14,
+  "judge_underrates": 7,
+  "novel_agreement": 0.983,
+  "label_dist": {
+   "1": 15,
+   "0": 35,
+   "3": 2,
+   "2": 8
+  },
+  "judge_dist": {
+   "1": 18,
+   "0": 32,
+   "2": 5,
+   "3": 5
+  },
+  "disagreements": [
+   {
+    "url": "https://t.me/fpv_vyzov/5705",
+    "label": 2,
+    "judge": 0
+   }
+  ]
+ }
+}
