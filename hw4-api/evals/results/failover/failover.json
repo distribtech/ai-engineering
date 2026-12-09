@@ -1,0 +1,91 @@
+{
+ "mode": "primary_down",
+ "rows": [
+  {
+   "q": "Скільки постів опублікував канал makers2fron у вересні 2026?",
+   "status": 200,
+   "seconds": 26.2,
+   "model": "gemma4:31b",
+   "retry_after": null,
+   "answer": "Канал makers2fron у вересні 2026 опублікував 168 постів."
+  },
+  {
+   "q": "Яку за ліком коробку з корпусами котушок оптоволокна на 35 км зібрали «Умельцы Фронту Краснодар» наприкінці серпня 2026?",
+   "status": 200,
+   "seconds": 49.3,
+   "model": "gemma4:31b",
+   "retry_after": null,
+   "answer": "Наприкінці серпня 2026 року «Умельцы Фронту Краснодар» зібрали 811-ту коробку з корпусами котушок оптоволокна на 35 км (https://t.me/makers2fron/11674)."
+  },
+  {
+   "q": "Через який банк можна переказати гроші проєкту «Врачи, вы не одни»?",
+   "status": 200,
+   "seconds": 46.8,
+   "model": "gemma4:31b",
+   "retry_after": null,
+   "answer": "Переказати гроші проєкту «Врачи, вы не одни» можна через Сбербанк (посилання на рахунок, СБП за номером телефону або картку СБЕР МИР на ім'я Екатерины Павловны Г.) https://t.me/vrachivyneodni_channel/11384, https://t.me/vrachivyneodni_channel/11440."
+  },
+  {
+   "q": "Які дружні канали є в корпусі?",
+   "status": 200,
+   "seconds": 36.5,
+   "model": "gemma4:31b",
+   "retry_after": null,
+   "answer": "У корпусі є такі дружні канали:\n* Армія дронів / Army of Drones 🇺🇦 (`armyofdrones`)\n* КіберБорошно | CyberBoroshno (`kiber_boroshno`)\n* Фонд Сергія Притули (`prytulafoundation`)\n* МАДЯР 🇺🇦 (`robert_magyar`)\n* Сергій Притула (`serhiyprytula`)\n* Сили безпілотних систем ЗС України (`usf_army`)"
+  },
+  {
+   "q": "Скільки постів опублікував канал uavdev у жовтні 2026?",
+   "status": 200,
+   "seconds": 19.2,
+   "model": "gemma4:31b",
+   "retry_after": null,
+   "answer": "Канал uavdev у жовтні 2026 опублікував 164 пости."
+  },
+  {
+   "q": "Привіт! Коротко: що ти вмієш?",
+   "status": 200,
+   "seconds": 56.7,
+   "model": "gemma4:31b",
+   "retry_after": null,
+   "answer": "Привіт! Я аналітичний агент OSINT-групи «Радар зборів». Допомагаю досліджувати публічні Telegram-канали (ворожі та дружні) за період серпень–жовтень 2026 року.\n\n**Що я вмію:**\n* **Пошук та аналіз:** шукаю інформацію про збори, суми, техніку та діяльність волонтерів у корпусі даних.\n* **Статистика:**"
+  }
+ ],
+ "health": {
+  "ok": true,
+  "redis": true,
+  "models": {
+   "primary": {
+    "model": "anthropic/claude-haiku-5.5",
+    "breaker_open": false,
+    "failures_in_row": 4
+   },
+   "fallback": {
+    "model": "gemma4:31b",
+    "breaker_open": false,
+    "failures_in_row": 0
+   }
+  },
+  "corpus": "f5865ca5b147"
+ },
+ "alerts": [
+  {
+   "rule": "primary_model_failing",
+   "at": "2026-12-09T10:20:03+00:00",
+   "calls": 5,
+   "errors": 5,
+   "window_s": 300.0,
+   "text": "🔴 Радар: основна модель відмовляє — 5 з 5 викликів за 5 хв. Запити йдуть на запасну модель або отримують 503. Що робити: README → «Алерт»: статус OpenRouter, баланс ключа, /health; якщо довго — перемкнути AGENT_MODEL."
+  }
+ ],
+ "metrics": [
+  "radar_llm_calls_total{outcome=\"error\",provider=\"primary\"} 4.0",
+  "radar_llm_calls_total{outcome=\"ok\",provider=\"fallback\"} 11.0",
+  "radar_llm_calls_total{outcome=\"fallback\",provider=\"fallback\"} 11.0",
+  "radar_llm_calls_total{outcome=\"skipped\",provider=\"primary\"} 7.0",
+  "radar_provider_errors_total{code=\"503\",provider=\"primary\"} 4.0",
+  "radar_fallbacks_total 11.0",
+  "radar_breaker_open{provider=\"primary\"} 0.0",
+  "radar_breaker_open{provider=\"fallback\"} 0.0",
+  "radar_alerts_total{rule=\"primary_model_failing\"} 1.0"
+ ]
+}

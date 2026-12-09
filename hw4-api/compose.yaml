@@ -1,0 +1,52 @@
+# docker compose up --build   (з папки hw4-api; ключ OPENROUTER_API_KEY і API_KEYS — у .env)
+# api ← redis (кеш, ліміти, бюджет, задачі) + db (pgvector з індексом ДЗ2, будує indexer) + запасна модель Ollama на хості
+name: radar
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]      # задачі й бюджети переживають перезапуск Redis
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  db:
+    image: pgvector/pgvector:pg17
+    environment: {POSTGRES_USER: rag, POSTGRES_PASSWORD: rag, POSTGRES_DB: tgrag}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d tgrag"]
+      interval: 2s
+      retries: 30
+
+  indexer:            # один раз: схема й індекс корпусу ДЗ2 (embeddings з кешу в git — ~1 хв на CPU)
+    build: {context: .., dockerfile: hw4-api/Dockerfile}
+    image: radar-api
+    working_dir: /app/hw2-rag
+    command: ["sh", "-c", "rag migrate && rag ingest"]
+    environment:
+      DATABASE_URL: postgresql://rag:rag@db:5432/tgrag
+    volumes: [hfcache:/models]
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    image: radar-api
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://rag:rag@db:5432/tgrag
+      FALLBACK_URL: http://host.docker.internal:11434/v1
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8040:8040"]
+    volumes: [hfcache:/models, ./logs:/app/hw4-api/logs]
+    depends_on:
+      redis: {condition: service_healthy}
+      db: {condition: service_healthy}
+      indexer: {condition: service_completed_successfully}
+
+volumes:
+  redisdata:
+  pgdata:
+  hfcache:

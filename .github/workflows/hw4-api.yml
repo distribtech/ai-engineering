@@ -1,0 +1,46 @@
+# ДЗ4: production-шар над агентом ДЗ3.
+#   1. tests: офлайн-тести API, guardrails, кешу, лімітів, бюджету, SSE, fallback, алерту і фонових задач.
+#      Без мережі: модель підміняється через dependency_overrides, Redis — fakeredis, MCP і пошук — підміни.
+#   2. docker: образ збирається з кореня репозиторію, compose.yaml валідний, контейнер імпортує застосунок.
+# Evals на справжній моделі (задачі ДЗ3 + атаки) — локально: make eval (REPORT.md); у CI вони вже є в hw3-agent.
+name: hw4-api
+
+on:
+  push:
+    branches: [main]
+    paths: ["hw4-api/**", "hw3-agent/**", "hw2-rag/**", ".github/workflows/hw4-api.yml", ".dockerignore"]
+  pull_request:
+    paths: ["hw4-api/**", "hw3-agent/**", "hw2-rag/**", ".github/workflows/hw4-api.yml", ".dockerignore"]
+  workflow_dispatch:
+
+concurrency:
+  group: hw4-api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: hw4-api } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with: { enable-cache: true, cache-dependency-glob: "hw4-api/uv.lock" }
+      - name: Offline tests (no network, no keys)
+        run: uv run --group dev pytest -q
+        env:
+          OPENROUTER_API_KEY: ""
+
+  docker:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: compose.yaml is valid
+        working-directory: hw4-api
+        run: cp .env.example .env && docker compose config -q
+      - name: Build image
+        run: docker build -f hw4-api/Dockerfile -t radar-api .
+      - name: App imports inside the image
+        run: docker run --rm radar-api python -c "import radar_api.main as m; print(m.app.title)"

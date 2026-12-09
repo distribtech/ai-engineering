@@ -1,0 +1,29 @@
+[project]
+name = "radar-api"
+version = "0.1.0"
+description = "Production-шар «Радару зборів»: API, guardrails, trace, метрики, алерт і fallback над агентом ДЗ3 (ДЗ4 курсу AI Engineering)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "tg-rag",
+    "mcp>=2.3",
+    "openai>=1.40",
+    "python-dotenv>=1.0",
+    "pydantic>=2.8",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "redis>=5.2",
+    "prometheus-client>=0.21",
+    "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "fakeredis>=2.26"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+tg-rag = { path = "../hw2-rag", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

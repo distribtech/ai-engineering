@@ -1,0 +1,12 @@
+# Контекст збірки hw4-api/Dockerfile — корінь репозиторію, але в образ потрапляють лише ДЗ2–ДЗ4 без venv і секретів
+*
+!hw2-rag
+!hw3-agent
+!hw4-api
+**/.venv
+**/.env
+**/__pycache__
+**/output
+**/logs
+**/evals/results
+hw2-rag/eval/reports

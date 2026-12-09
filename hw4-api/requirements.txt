@@ -1,0 +1,10 @@
+# Залежності API поверх tg-rag (ДЗ2, ставиться з ../hw2-rag) — для Docker; локально все ставить uv sync
+mcp>=2.3
+openai>=1.40
+python-dotenv>=1.0
+pydantic>=2.8
+fastapi>=0.115
+uvicorn[standard]>=0.32
+redis>=5.2
+prometheus-client>=0.21
+httpx>=0.28

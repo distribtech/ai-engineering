@@ -1,0 +1,3 @@
+time,label,prompt_cache,n,errors,ttft_p50,ttft_p99,e2e_p50,e2e_p99,conc_e2e_p50,conc_e2e_p99,conc_wall_s,usd_per_1000,tokens_in,cached_share
+2026-12-09T10:08:22,nocache,0,66,0,3.64,7.04,4.39,9.13,5.26,12.13,12.54,1.519,12291,0.0
+2026-12-09T10:13:53,cache,1,66,0,3.43,7.53,4.33,9.38,5.5,11.13,11.19,0.811,12413,0.644

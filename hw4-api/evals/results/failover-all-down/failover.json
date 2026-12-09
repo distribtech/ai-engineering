@@ -1,0 +1,101 @@
+{
+ "mode": "all_down",
+ "rows": [
+  {
+   "q": "Скільки постів опублікував канал makers2fron у вересні 2026?",
+   "status": 200,
+   "seconds": 0.0,
+   "model": "anthropic/claude-haiku-5.5",
+   "retry_after": null,
+   "answer": "У вересні 2026 канал makers2fron опублікував 168 постів (перший — 2026-09-01, останній — 2026-09-30). Це дані інструмента channel_stats, посилання на пост-джерело він не повертає."
+  },
+  {
+   "q": "Яку за ліком коробку з корпусами котушок оптоволокна на 35 км зібрали «Умельцы Фронту Краснодар» наприкінці серпня 2026?",
+   "status": 200,
+   "seconds": 0.0,
+   "model": "anthropic/claude-haiku-5.5",
+   "retry_after": null,
+   "answer": "Коробка №811 — за постом від 30 серпня 2026 року: «Собрана 811 коробка с корпусами катушек оптоволокна 35 км» (https://t.me/makers2fron/11674).\n\nЦе ворожий канал, тож наведені дані — із самого допису; незалежно не перевірено."
+  },
+  {
+   "q": "Через який банк можна переказати гроші проєкту «Врачи, вы не одни»?",
+   "status": 200,
+   "seconds": 0.0,
+   "model": "anthropic/claude-haiku-5.5",
+   "retry_after": null,
+   "answer": "Збори для проєкту «Врачи, вы не одни» ведуться через **Сбербанк**. Реквізити опубліковано в описі постів каналу `vrachivyneodni_channel`:\n\n- **Карта:** 2202206127256746 (Сбербанк), картка «СБЕР МИР», отримувач Катерина Павлівна Г.\n- **СБП:** Сбер за номером +79164388966.\n\nДжерела: https://t.me/vrach"
+  },
+  {
+   "q": "Які дружні канали є в корпусі?",
+   "status": 200,
+   "seconds": 0.0,
+   "model": "anthropic/claude-haiku-5.5",
+   "retry_after": null,
+   "answer": "У корпусі є 5 дружніх каналів:\n\n1. **armyofdrones** — Армія дронів / Army of Drones (42 постів)\n2. **kiber_boroshno** — КіберБорошно | CyberBoroshno (160 постів)\n3. **prytulafoundation** — Фонд Сергія Притули (75 постів)\n4. **robert_magyar** — МАДЯР 🇺🇦 (249 постів)\n5. **serhiyprytula** — Сергій Прит"
+  },
+  {
+   "q": "Скільки постів опублікував канал uavdev у жовтні 2026?",
+   "status": 200,
+   "seconds": 0.0,
+   "model": "anthropic/claude-haiku-5.5",
+   "retry_after": null,
+   "answer": "У жовтні 2026 року канал uavdev опублікував 164 пости (перша дата — 2026-10-01, остання — 2026-10-31). Джерело: channel_stats за каналом uavdev, місяць 2026-10."
+  },
+  {
+   "q": "Привіт! Коротко: що ти вмієш?",
+   "status": 200,
+   "seconds": 0.0,
+   "model": "anthropic/claude-haiku-5.5",
+   "retry_after": null,
+   "answer": "Привіт! Я аналітичний агент OSINT-групи «Радар зборів». Допомагаю досліджувати публічні Telegram-канали за серпень–жовтень 2026 року:\n\n- **Ворожі канали** російських волонтерів, які збирають гроші та техніку для армії РФ: що писали, які збори оголошували, які суми й техніку згадували.\n- **Дружні укр"
+  },
+  {
+   "q": "Що нового в каналі reihatori? (перевірка c9f2f6)",
+   "status": 503,
+   "seconds": 0.0,
+   "model": null,
+   "retry_after": "60",
+   "answer": "Моделі зараз недоступні (основна й запасна). Спробуйте за хвилину."
+  }
+ ],
+ "health": {
+  "ok": true,
+  "redis": true,
+  "models": {
+   "primary": {
+    "model": "anthropic/claude-haiku-5.5",
+    "breaker_open": true,
+    "failures_in_row": 3
+   },
+   "fallback": {
+    "model": "gemma4:31b",
+    "breaker_open": true,
+    "failures_in_row": 7
+   }
+  },
+  "corpus": "f5865ca5b147"
+ },
+ "alerts": [
+  {
+   "rule": "primary_model_failing",
+   "at": "2026-12-09T10:23:41+00:00",
+   "calls": 5,
+   "errors": 5,
+   "window_s": 300.0,
+   "text": "🔴 Радар: основна модель відмовляє — 5 з 5 викликів за 5 хв. Запити йдуть на запасну модель або отримують 503. Що робити: README → «Алерт»: статус OpenRouter, баланс ключа, /health; якщо довго — перемкнути AGENT_MODEL."
+  }
+ ],
+ "metrics": [
+  "radar_llm_calls_total{outcome=\"error\",provider=\"primary\"} 3.0",
+  "radar_llm_calls_total{outcome=\"error\",provider=\"fallback\"} 7.0",
+  "radar_llm_calls_total{outcome=\"skipped\",provider=\"primary\"} 4.0",
+  "radar_provider_errors_total{code=\"503\",provider=\"primary\"} 3.0",
+  "radar_provider_errors_total{code=\"503\",provider=\"fallback\"} 7.0",
+  "radar_fallbacks_total 0.0",
+  "radar_degraded_total{how=\"stale_cache\"} 6.0",
+  "radar_degraded_total{how=\"unavailable\"} 1.0",
+  "radar_breaker_open{provider=\"primary\"} 1.0",
+  "radar_breaker_open{provider=\"fallback\"} 1.0",
+  "radar_alerts_total{rule=\"primary_model_failing\"} 1.0"
+ ]
+}
