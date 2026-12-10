@@ -61,7 +61,7 @@ flowchart TB
 | Знання про сутності | `judge.py` | `post_entities`, `entity_key`, `novelty` | 6 666 сутностей, 3 419 нових | `test_novelty_marks_only_unseen_entities` |
 | Індексація й retrieval | `hw2-rag/src/tg_rag` | `ingest_channels`, `dedup`, `mask_post_text`, `get_embedder`, `retrieve` → `hybrid_search` → `rrf_merge` → `rerank` | pgvector + FTS, контекст з цитатами | evals ДЗ2 з gate у CI |
 | Reasoning | `hw3-agent`, `hw4-api/radar_api/agent.py` | `RadarAgent`, `search_posts`, `calculate`, `add_to_watchlist`, `MemoryStore`, MCP `osint-registry` | відповідь з джерелами або «не знаю» | `hw3-agent/evals/checks.py` |
-| Serving і guardrails | `hw4-api/radar_api` | `main.py`, `Store`, `mask_for_model_input`, `scan_injection`, `check_output`, `StreamGuard` | `/v1/ask`, `/v1/ask/stream`, `/v1/radar/*` | 54 офлайн-тести, evals атак |
+| Serving і guardrails | `hw4-api/radar_api` | `main.py`, `Store`, `mask_for_model_input`, `scan_injection`, `check_output`, `StreamGuard` | `/v1/ask`, `/v1/ask/stream`, `/v1/radar/*` | 55 офлайн-тестів, evals атак |
 | Failover | `llm.py`, `local.py` | `FallbackLLM`, `build`, `LocalModels` | Haiku → Ollama на GPU → кеш / 503 | `test_dead_key_falls_back_and_opens_breaker_at_once`, `test_both_providers_down_gives_503_or_stale_cache` |
 | Evaluation і калібрування | `judge.py`, вкладка «Розмітка» | `sample`, `calibrate`, `kappa`, `agreement`, `try_model`, `compare_models` | κ квадратичний 0.75, «важливо» κ 0.64 | `evals/results/judge-calibration.json` |
 | Observability | `obs.py` | `Trace`, `TraceSink`, `Metrics`, `ProviderAlert` | trace по етапах, `/metrics`, алерт | вкладка «Службове» |

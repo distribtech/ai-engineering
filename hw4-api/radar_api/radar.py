@@ -39,9 +39,16 @@ def history() -> str:
     return _HISTORY["text"]
 
 
+def data_end(c, side: str | None = "hostile") -> str:
+    """До якої дати зібрано більшість каналів: медіана останніх дат по каналах. Один докачаний живцем канал не
+    робить тиждень «повним» — інакше дайджест за замовчуванням і тренди показували б майже порожній тиждень."""
+    sql = "SELECT MAX(date) FROM publications" + (" WHERE side=?" if side else "") + " GROUP BY channel ORDER BY 1"
+    lasts = [r[0] for r in c.execute(sql, (side,) if side else ()).fetchall() if r[0]]
+    return lasts[(len(lasts) - 1) // 2][:10] if lasts else feed.FEED_FROM
+
+
 def _period(c, d_from: str | None, d_to: str | None) -> tuple[str, str]:
-    last = c.execute("SELECT MAX(date) FROM posts WHERE side='hostile'").fetchone()[0] or feed.FEED_FROM
-    d_to = d_to or last[:10]
+    d_to = d_to or data_end(c)
     d_from = d_from or (date.fromisoformat(d_to) - timedelta(days=6)).isoformat()
     return d_from, d_to
 
@@ -109,9 +116,9 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
                 by[(x["side"], w)][cat] += 1
             if x["fundraising"]:
                 fund[(x["side"], w)] += 1
-        all_weeks = sorted({w for _, w in by})
+        last = data_end(c, None)                   # дати пізніше — лише окремі канали, зібрані живцем
+        all_weeks = sorted(w for w in {w for _, w in by} if w <= feed.week_of(last))
         # остання неповна тиждень спотворює тренд: беремо лише тижні, де ≥ 4 днів даних
-        last = c.execute("SELECT MAX(date) FROM posts").fetchone()[0][:10]
         if all_weeks and (date.fromisoformat(last) - date.fromisoformat(all_weeks[-1])).days < 3:
             all_weeks = all_weeks[:-1]
         all_weeks = all_weeks[-weeks:]

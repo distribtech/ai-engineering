@@ -221,3 +221,14 @@ def test_pipeline_stages_and_live_stats(make_client, radar_db):
     assert d["stats"]["ingest"][0] == "4 публікацій → 4 унікальних текстів"
     assert d["stats"]["judge"][0] == "оцінено 3 з 3 текстів-кандидатів"
     assert c.get("/v1/radar/pipeline").status_code == 401
+
+
+def test_one_live_channel_does_not_move_default_period(make_client, radar_db):
+    """Живий збір одного каналу в грудні: дайджест за замовчуванням і тренди лишаються на тижні, де є всі канали."""
+    radar_db.execute("INSERT INTO channels VALUES ('live', 'Живий', 'hostile', 'hostile', '1')")
+    feed.insert_posts(radar_db, [_post("https://t.me/live/5", "live", "2026-12-08 10:00:00", "Сбор на катушки оптоволокна " * 5)])
+    radar_db.commit()
+    c, _, _ = make_client()
+    d = c.get("/v1/radar/digest", headers=H).json()
+    assert (d["from"], d["to"]) == ("2026-10-23", "2026-10-29") and d["posts"]["hostile"] == 3
+    assert "2026-12-07" not in c.get("/v1/radar/trends", headers=H).json()["weeks"]
