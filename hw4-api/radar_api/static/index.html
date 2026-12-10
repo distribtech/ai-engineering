@@ -68,6 +68,12 @@ a { color: var(--accent) }
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--surface) }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid) }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums }
+th.sortable { cursor: pointer; user-select: none }
+th.sortable:hover { color: var(--ink) }
+#eList td:first-child, #mChart td:first-child { overflow-wrap: anywhere }
+th.sortable::after { content: "\00a0↕"; color: var(--axis); font-size: 11px }
+th.asc::after { content: "\00a0▲"; color: var(--ink) }
+th.desc::after { content: "\00a0▼"; color: var(--ink) }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px }
 .panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 10px 12px 6px; position: relative }
 .panel h4 { margin: 0 0 2px; font-size: 14px }
@@ -251,6 +257,43 @@ const keyEl = $("#key"); keyEl.value = localStorage.radarKey || ""; keyEl.onchan
 $("#theme").onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; };
 let lastTrace = null;
 
+// Сортування будь-якої таблиці кліком по заголовку: ▲ за зростанням, ▼ за спаданням.
+// Числові колонки (усі непорожні клітинки — числа) порівнюються як числа, решта — як текст;
+// значення для сортування можна задати в data-sort (напр. повна дата). Порожні й «—» завжди внизу.
+const sortVal = td => {
+  if (!td) return null;
+  const raw = (td.dataset.sort ?? td.textContent).replace(/^★\s*/, "").trim();
+  if (!raw || raw === "—") return null;
+  const n = raw.replace(/[\s\u00a0$%]/g, "").replace("−", "-").replace(",", ".");
+  return /^[-+]?\d+(\.\d+)?$/.test(n) ? Number(n) : raw;
+};
+function markSortable(root = document) {
+  root.querySelectorAll("table").forEach(t => {
+    const head = t.rows[0];
+    if (!head || head.dataset.sortable) return;
+    head.dataset.sortable = 1;
+    [...head.cells].forEach(th => { if (th.tagName === "TH" && th.textContent.trim()) th.classList.add("sortable"); });
+  });
+}
+document.addEventListener("click", e => {
+  const th = e.target.closest("th.sortable"); if (!th) return;
+  const head = th.parentElement, t = head.closest("table"), i = th.cellIndex;
+  const dir = th.classList.contains("desc") ? 1 : th.classList.contains("asc") ? -1 : 0;
+  const rows = [...t.rows].slice(1).filter(r => r.cells.length > i);
+  const vals = rows.map(r => sortVal(r.cells[i]));
+  const numeric = vals.every(v => v === null || typeof v === "number");
+  const d = dir || (numeric ? -1 : 1);                      // перший клік: числа — спадання, текст — А→Я
+  const order = rows.map((r, k) => [r, vals[k]]).sort(([, a], [, b]) => {
+    if (a === null || b === null) return (a === null) - (b === null);
+    return d * (numeric ? a - b : String(a).localeCompare(String(b), "uk", {numeric: true, sensitivity: "base"}));
+  });
+  const body = rows[0]?.parentElement; if (!body) return;
+  order.forEach(([r]) => body.appendChild(r));
+  head.querySelectorAll("th").forEach(h => h.classList.remove("asc", "desc"));
+  th.classList.add(d > 0 ? "asc" : "desc");
+});
+new MutationObserver(() => markSortable()).observe(document.body, {childList: true, subtree: true});
+
 async function api(path, opts = {}) {
   const r = await fetch(path, {...opts, headers: {"X-API-Key": keyEl.value, "content-type": "application/json", ...(opts.headers || {})}});
   if (!r.ok) { let d = ""; try { d = (await r.json()).detail } catch {} ; throw new Error(`${r.status}: ${typeof d === "string" ? d : JSON.stringify(d)}`); }
@@ -349,7 +392,7 @@ loaders.entities = async () => {
     const list = await api("/v1/radar/entities?" + qs);
     $("#eList").innerHTML = `<table><tr><th>Сутність</th><th>тип</th><th class="num">згадок</th><th>уперше</th></tr>` +
       list.map(e => `<tr style="cursor:pointer" onclick="openEntity('${esc(e.key)}')"><td>${e.new ? "★ " : ""}${esc(e.name)}</td>
-        <td class="muted">${KIND[e.kind] || e.kind}</td><td class="num">${e.mentions}</td><td class="muted" style="white-space:nowrap" title="${e.first_seen.slice(0, 10)}">${e.first_seen.slice(5, 10)}</td></tr>`).join("") +
+        <td class="muted">${KIND[e.kind] || e.kind}</td><td class="num">${e.mentions}</td><td class="muted" style="white-space:nowrap" title="${e.first_seen.slice(0, 10)}" data-sort="${e.first_seen}">${e.first_seen.slice(5, 10)}</td></tr>`).join("") +
       "</table>" + (list.length ? "" : '<p class="muted">Нічого не знайдено.</p>');
   } catch (e) { fail($("#eList"), e); }
 };
