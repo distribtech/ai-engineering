@@ -1,5 +1,7 @@
 # Радар зборів
 
+[![final-project](https://github.com/distribtech/ai-engineering/actions/workflows/final-project.yml/badge.svg)](https://github.com/distribtech/ai-engineering/actions/workflows/final-project.yml)
+
 OSINT-асистент аналітика, який стежить за російськими Telegram-каналами, що збирають гроші й техніку для армії
 РФ. Він відповідає на питання українською з посиланням на конкретний пост, каже «у джерелах цього немає», коли
 відповіді немає, і не розкриває даних українських волонтерів, хоча їхні канали теж у корпусі.
@@ -129,6 +131,7 @@ make serve     # або локально на GPU (потрібні uv і NVIDIA
 make radar     # дайджест, сутності, тренди: стрічка з Collector + вердикти судді з git (без оплати)
 make demo      # сценарій пітчу: стрім, «не знаю», атака, ін'єкція в пості, trace, метрики
 make test      # офлайн-тести ДЗ2–ДЗ4 (без ключів і мережі)
+make check     # документи: посилання, функції з PIPELINE.md є в коді, конфіг Collector
 make down
 ```
 

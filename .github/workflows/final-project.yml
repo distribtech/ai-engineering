@@ -1,0 +1,56 @@
+# Фінальний проєкт «Радар зборів»: уся система разом, а не кожне ДЗ окремо.
+#   1. docs: посилання в документах, функції й тести з PIPELINE.md існують у коді, конфіг Collector,
+#      синтаксис demo.sh, demo_view.py і коду Collector.
+#   2. tests: make test фінального проєкту (офлайн-тести ДЗ2 + ДЗ3 + ДЗ4) і тести ДЗ1 — без мережі й ключів.
+# Evals на справжній моделі й Docker-образ — у workflow окремих ДЗ (hw2-evals, hw3-agent, hw4-api).
+name: final-project
+
+on:
+  push:
+    branches: [main]
+    paths: ["final-project/**", "hw1-extraction/**", "hw2-rag/**", "hw3-agent/**", "hw4-api/**", "tools/**",
+            ".github/workflows/final-project.yml"]
+  pull_request:
+    paths: ["final-project/**", "hw1-extraction/**", "hw2-rag/**", "hw3-agent/**", "hw4-api/**", "tools/**",
+            ".github/workflows/final-project.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: final-project-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: final-project } }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Links, PIPELINE.md names, Collector config
+        run: python3 check_docs.py
+      - name: Demo and Collector scripts parse
+        run: |
+          bash -n demo.sh
+          python3 -m py_compile demo_view.py ../tools/tg-collector/*.py
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: final-project } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            hw2-rag/uv.lock
+            hw3-agent/uv.lock
+            hw4-api/uv.lock
+            hw1-extraction/requirements.txt
+      - name: make test (HW2 + HW3 + HW4 offline)
+        run: make test
+        env:
+          OPENROUTER_API_KEY: ""
+      - name: HW1 tests (offline)
+        working-directory: hw1-extraction
+        run: uv run --no-project --python 3.12 --with-requirements requirements.txt --with pytest python -m pytest -q tests

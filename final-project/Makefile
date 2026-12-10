@@ -4,8 +4,9 @@
 #   make radar   дані веб-інтерфейсу: стрічка з Collector + вердикти судді з git (без оплати); потім make serve
 #   make demo    сценарій пітчу проти запущеного API
 #   make test    офлайн-тести всіх модулів (ДЗ2–ДЗ4), без ключів і мережі
+#   make check   документи: посилання, функції з PIPELINE.md є в коді, конфіг Collector (те саме робить CI)
 #   make eval    evals на справжній моделі: задачі агента + атаки (потрібен індекс ДЗ2 на 5445 і ключ)
-.PHONY: serve up down demo test eval radar
+.PHONY: serve up down demo test check eval radar
 
 serve:
 	$(MAKE) -C ../hw2-rag db
@@ -28,6 +29,9 @@ test:
 	cd ../hw2-rag && uv run --group dev pytest -q
 	cd ../hw3-agent && uv run --group dev pytest -q
 	cd ../hw4-api && uv run --group dev pytest -q
+
+check:
+	python3 check_docs.py
 
 eval:
 	$(MAKE) -C ../hw4-api eval
