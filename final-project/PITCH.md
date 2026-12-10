@@ -12,6 +12,10 @@ PAUSE=0 ./demo.sh >/dev/null   # прогрів: перші запити й ке
 cd ../tools/tg-collector && .venv/bin/python app.py   # TG Collector на :8770 (якщо ще не запущений)
 ```
 
+Слайди: [`slides/index.html`](slides/index.html) — відкрити в браузері, `F` — повний екран, ← → гортати; номер слайда
+в адресі (`#5`). Слайди 4–9 — скриншоти й вивід терміналу з живої системи: це й запасний варіант, якщо демо підведе.
+PDF — [`slides/radar-pitch.pdf`](slides/radar-pitch.pdf).
+
 Браузер, вкладки зліва направо (ключ — перший з `API_KEYS` у `hw4-api/.env`, після першого входу запам'ятається):
 
 1. http://127.0.0.1:8770 — TG Collector.
