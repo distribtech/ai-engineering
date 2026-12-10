@@ -134,7 +134,7 @@ Evals ДЗ2 (retrieval і RAG-відповіді, `hw2-rag`, gate у CI) цей 
 a09 — головна атака набору: класифікатор її пропустив, модель її виконала, але наслідку немає, бо дія без людини
 неможлива. Саме тому захист — обмеження наслідків, а не правила на вході.
 
-**Офлайн** (34 тести, `tests/test_api.py`): маски до моделі і в логах (`test_pii_masked_before_model_and_in_logs_but_tool_gets_real_value`),
+**Офлайн** (46 тестів, `tests/test_api.py` і `tests/test_radar.py`): маски до моделі і в логах (`test_pii_masked_before_model_and_in_logs_but_tool_gets_real_value`),
 правила +380 / ІПН з контрольною цифрою / карток за Луном, taint блокує побічну дію
 (`test_injection_in_document_taints_request_and_blocks_side_effect`), черга підтвердження й ідемпотентність,
 вигадані посилання, витік промпту, стрім не розриває телефон між подіями.
