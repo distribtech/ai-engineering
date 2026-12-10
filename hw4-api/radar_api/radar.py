@@ -11,6 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from radar_api import feed, judge
+from radar_api.config import ROOT
 
 EXCERPT = 420
 
@@ -345,6 +346,35 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
                 await s.store.job_update(jid, {"status": "failed", "error": str(e)[:300]})
         bg.add_task(work)
         return {"job_id": jid, "status": "queued", "status_url": f"/v1/jobs/{jid}"}
+
+    @r.get("/pipeline")
+    def pipeline_view(key=Depends(api_key)):
+        """Етапи для вкладки «Пайплайн» (radar_api/pipeline.py) і живі цифри кожного з бази радару."""
+        from radar_api.pipeline import STAGES
+        c = feed.db()
+        q = lambda sql: c.execute(sql).fetchone()
+        side = dict(c.execute("SELECT side, COUNT(*) FROM channels GROUP BY side").fetchall())
+        pubs, texts = q("SELECT COUNT(*), COUNT(DISTINCT hash) FROM publications")
+        kinds = dict(c.execute("SELECT kind, COUNT(*) FROM entities GROUP BY kind").fetchall())
+        cands = q("SELECT COUNT(DISTINCT hash) FROM posts WHERE side='hostile' AND (fundraising=1 OR categories!='[]')")[0]
+        judged, usd = q("SELECT COUNT(*), ROUND(SUM(usd), 2) FROM judged")
+        judged_texts = q("SELECT COUNT(DISTINCT p.hash) FROM judged j JOIN publications p ON p.url = j.url")[0]
+        ents, new = q("SELECT COUNT(*), SUM(seen_before_window=0) FROM entities")
+        first, last = q("SELECT MIN(date), MAX(date) FROM publications")
+        labels = q("SELECT COUNT(DISTINCT url) FROM labels")[0]
+        cal = ROOT / "evals" / "results" / "judge-calibration.json"
+        kappa = json.loads(cal.read_text(encoding="utf-8")).get("claude", {}).get("kappa_quadratic") if cal.exists() else None
+        stats = {
+            "collect": [f"{sum(side.values())} каналів: {side.get('hostile', 0)} ворожих, {side.get('friendly', 0)} дружніх"],
+            "ingest": [f"{pubs} публікацій → {texts} унікальних текстів", f"{pubs - texts} копій (перепостів)"],
+            "features": [f"акаунтів {kinds.get('account', 0)} · позивних {kinds.get('callsign', 0)}",
+                         f"карток {kinds.get('card', 0)} · гаманців {kinds.get('wallet', 0)}"],
+            "judge": [f"оцінено {judged_texts} з {cands} текстів-кандидатів", f"${usd or 0}; {judged - judged_texts} копій — тим самим вердиктом"],
+            "entities": [f"{ents} сутностей, з них {new or 0} нових"],
+            "radar": [f"дані {(first or '')[:10]} — {(last or '')[:10]}"],
+            "eval": [f"{labels} постів розмічено" + (f", κ квадратичний {kappa:.2f}" if kappa is not None else "")],
+        }
+        return {"stages": STAGES, "stats": stats}
 
     @r.get("/summary")
     def summary(key=Depends(api_key)):

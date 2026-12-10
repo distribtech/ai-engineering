@@ -210,3 +210,14 @@ def test_migrates_old_posts_table(tmp_path, monkeypatch):
     assert c.execute("SELECT type FROM sqlite_master WHERE name='posts'").fetchone()[0] == "view"
     assert [tuple(r) for r in c.execute("SELECT url, copies FROM posts ORDER BY url")] == [("https://t.me/a/1", 2), ("https://t.me/b/2", 2)]
     assert c.execute("SELECT COUNT(*) FROM texts").fetchone()[0] == 1
+
+
+def test_pipeline_stages_and_live_stats(make_client, radar_db):
+    c, _, _ = make_client()
+    d = c.get("/v1/radar/pipeline", headers=H).json()
+    ids = [s["id"] for s in d["stages"]]
+    assert ids[:2] == ["collect", "ingest"] and {"judge", "entities", "retrieval", "eval", "obs"} <= set(ids)
+    assert {s["lane"] for s in d["stages"]} == {"src", "off", "on", "qa"}
+    assert d["stats"]["ingest"][0] == "4 публікацій → 4 унікальних текстів"
+    assert d["stats"]["judge"][0] == "оцінено 3 з 3 текстів-кандидатів"
+    assert c.get("/v1/radar/pipeline").status_code == 401

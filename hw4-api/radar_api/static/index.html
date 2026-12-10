@@ -45,6 +45,21 @@ button.btn.primary { background: var(--accent); color: #fff; border-color: trans
 button.btn:disabled { opacity: .5; cursor: default }
 main { max-width: 1180px; margin: 0 auto; padding: 18px 20px 60px }
 section { display: none } section.on { display: block }
+.lane { margin: 16px 0 6px; font-size: 13.5px; font-weight: 600; color: var(--ink2) }
+.lane span { font-weight: 400; color: var(--muted) }
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px }
+.stage { flex: 1 1 160px; max-width: 250px; text-align: left; font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--ring); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 3px }
+.stage:hover { border-color: var(--axis) }
+.stage.on { outline: 2px solid var(--s1); outline-offset: -1px }
+.stage h4 { margin: 0; font-size: 14px; font-weight: 600 }
+.stage .num { display: inline-block; min-width: 20px; padding: 0 6px; margin-right: 6px; border-radius: 10px; background: var(--s1);
+  color: #fff; font-size: 12px; line-height: 20px; text-align: center }
+.stage .mod { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere }
+.stage .fn { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--ink2); overflow-wrap: anywhere }
+.stage .live { margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--grid); font-size: 12.5px; color: var(--ink) }
+.flow .arrow { align-self: center; color: var(--muted); font-size: 18px }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px }
 .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px }
@@ -106,6 +121,7 @@ pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto
     <button data-t="channels">Канали</button>
     <button data-t="labels">Розмітка</button>
     <button data-t="ops">Службове</button>
+    <button data-t="pipeline">Пайплайн</button>
   </nav>
   <div class="keybox"><span title="Хто відповідає на питання й оцінює нові пости при зборі">модель</span>
     <select id="model" style="max-width:220px"><option value="auto">авто: OpenRouter → gemma</option></select>
@@ -234,6 +250,12 @@ pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto
 </section>
 
 <!-- ======================= СЛУЖБОВЕ ======================= -->
+<section id="pipeline">
+  <p class="small muted" style="margin-top:0">Як пост з Telegram стає пунктом дайджесту чи відповіддю з джерелом. Номер — етап AI-інженерії,
+    у блоці — модуль і його функції, внизу — живі цифри з бази. Натисніть на етап, щоб побачити, що він робить і чим перевірений.</p>
+  <div id="pBody"></div>
+  <div class="card" id="pDetail" style="margin-top:14px"></div>
+</section>
 <section id="ops">
   <div class="tiles" id="oTiles"></div>
   <h3>Локальні моделі (Ollama на GPU)</h3>
@@ -722,6 +744,42 @@ $("#oTraceGo").onclick = async () => {
 
 // старт
 refreshModels();
+// ---------------- ПАЙПЛАЙН: етапи з radar_api/pipeline.py + живі цифри з бази
+let pipe = null;
+const LANES = [["src", "Джерело", ""], ["off", "Офлайн-конвеєр радару", "hw4-api/radar_api · пости → вердикти → сутності → дайджест"],
+  ["on", "Онлайн-запит «Питання»", "ДЗ2 + ДЗ3 + ДЗ4 · питання → агент → відповідь з джерелами"],
+  ["qa", "Якість і нагляд", "над обома лініями"]];
+function stageCard(st) {
+  const live = (pipe.stats[st.id] || []).map(esc).join("<br>");
+  return `<button class="stage" data-id="${st.id}" aria-label="${esc(st.title)}">
+    <h4>${st.n ? `<span class="num">${st.n}</span>` : ""}${esc(st.title)}</h4>
+    <div class="mod" title="${esc(st.modules.join(", "))}">${st.modules.map(m => esc(m.split("/").pop())).join(" · ")}</div>
+    <div class="fn">${st.funcs.map(esc).join(" · ")}</div>${live ? `<div class="live">${live}</div>` : ""}</button>`;
+}
+function pipeDetail(id) {
+  const st = pipe.stages.find(x => x.id === id); if (!st) return;
+  $$("#pBody .stage").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  const tests = st.check.split(/,\s*/).map(t => /^test_/.test(t) ? `<code class="mono">${esc(t)}</code>` : esc(t)).join(", ");
+  $("#pDetail").innerHTML = `<div class="meta">${st.n ? `етап ${st.n}` : "видача"} · ${esc(LANES.find(l => l[0] === st.lane)[1])}</div>
+    <h3 style="margin:4px 0 8px">${esc(st.title)}</h3><p style="margin:0 0 10px">${esc(st.what)}</p>
+    <div class="small"><b>Модулі:</b> ${st.modules.map(m => `<code class="mono">${esc(m)}</code>`).join(", ")}</div>
+    <div class="small" style="margin-top:4px"><b>Функції й класи:</b> ${st.funcs.map(f => `<span class="chip mono">${esc(f)}</span>`).join(" ")}</div>
+    <div class="small" style="margin-top:4px"><b>Як перевірено:</b> ${tests}</div>
+    ${(pipe.stats[st.id] || []).length ? `<div class="small" style="margin-top:4px"><b>Зараз у базі:</b> ${pipe.stats[st.id].map(esc).join(" · ")}</div>` : ""}`;
+}
+loaders.pipeline = async () => {
+  try {
+    pipe = await api("/v1/radar/pipeline");
+    $("#pBody").innerHTML = LANES.map(([lane, title, sub]) => {
+      const sts = pipe.stages.filter(x => x.lane === lane);
+      const join = lane === "off" || lane === "on" ? '<span class="arrow" aria-hidden="true">→</span>' : "";
+      return `<div class="lane">${title}${sub ? ` <span>· ${esc(sub)}</span>` : ""}</div><div class="flow">${sts.map(stageCard).join(join)}</div>`;
+    }).join("") + `<div class="lane">Продукт <span>· цей інтерфейс: Дайджест · Питання · Сутності · Терміни · Тренди · Канали · Розмітка · Службове</span></div>`;
+    $$("#pBody .stage").forEach(b => b.onclick = () => { pipeDetail(b.dataset.id); $("#pDetail").scrollIntoView({block: "nearest", behavior: "smooth"}); });
+    pipeDetail($("#pBody .stage.on")?.dataset.id || "ingest");
+  } catch (e) { fail($("#pBody"), e); }
+};
+
 const start = decodeURIComponent(location.hash.slice(1));
 if (start.startsWith("terms=")) { $$("#mView .btn").forEach(x => x.classList.toggle("on", x.dataset.v === start.slice(6))); $("[data-t=terms]").click(); }
 else if (start.startsWith("entity=")) { $("[data-t=entities]").click(); openEntity(start.slice(7)); }

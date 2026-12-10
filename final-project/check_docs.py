@@ -1,7 +1,8 @@
 """Перевірка документації фінального проєкту (запускає CI, працює й локально: python check_docs.py).
 
 1. Відносні посилання в *.md цієї папки ведуть на наявні файли.
-2. Функції, класи й тести, названі в PIPELINE.md, справді є в коді — щоб схема не застаріла непомітно.
+2. Функції, класи й тести, названі в PIPELINE.md і у вкладці «Пайплайн» (hw4-api/radar_api/pipeline.py), справді є
+   в коді — щоб схема не застаріла непомітно.
 3. Конфіг Collector: валідний JSON, у кожного каналу сторона hostile або friendly.
 """
 import ast
@@ -102,6 +103,32 @@ def names_exist() -> list[str]:
     return errors
 
 
+def ui_pipeline() -> list[str]:
+    """Вкладка «Пайплайн» (hw4-api/radar_api/pipeline.py): funcs — у файлах modules етапу, тести з check — у тестах."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pipeline", ROOT / "hw4-api/radar_api/pipeline.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    tests = defined([f for f in all_py() if "tests" in f.parts])
+    errors, checked = [], 0
+    for st in mod.STAGES:
+        files = [f for m in st["modules"] for f in py_files(m)]
+        if not files:
+            errors.append(f"pipeline.py: етап {st['id']}: модулів {st['modules']} немає")
+            continue
+        names = defined(files)
+        for f in st["funcs"]:
+            checked += 1
+            if f not in names:
+                errors.append(f"pipeline.py: етап {st['id']}: {f} немає в {', '.join(st['modules'])}")
+        for t in re.findall(r"test_\w+", st["check"]):
+            checked += 1
+            if t not in tests:
+                errors.append(f"pipeline.py: етап {st['id']}: тесту {t} немає")
+    print(f"pipeline.py (вкладка «Пайплайн»): перевірено {checked} імен")
+    return errors
+
+
 def collector_config() -> list[str]:
     cfg = json.loads((ROOT / "tools/tg-collector/config.json").read_text(encoding="utf-8"))
     bad = [c.get("username") for c in cfg["channels"] if c.get("side") not in ("hostile", "friendly")]
@@ -109,7 +136,7 @@ def collector_config() -> list[str]:
 
 
 if __name__ == "__main__":
-    errors = links() + names_exist() + collector_config()
+    errors = links() + names_exist() + ui_pipeline() + collector_config()
     for e in errors:
         print("✗", e)
     print(f"{len(errors)} помилок" if errors else "усе гаразд")
