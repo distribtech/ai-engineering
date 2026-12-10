@@ -69,11 +69,14 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         new = _new_keys(c)
         first = {row[0]: row[1][:10] for row in c.execute("SELECT key, first_seen FROM entities")}
         rows = c.execute(
-            "SELECT p.url, p.channel, p.date, p.text, j.importance, j.category, j.novel_claim, j.entities, j.why, j.amount "
-            "FROM posts p JOIN judged j USING(url) WHERE p.side='hostile' AND p.date >= ? AND p.date < ? "
-            "AND j.importance >= ?", (d_from, d_to + " 99", min_importance)).fetchall()
-        items = []
+            "SELECT p.url, p.channel, p.date, p.text, p.hash, p.copies, j.importance, j.category, j.novel_claim, j.entities, "
+            "j.why, j.amount FROM posts p JOIN judged j USING(url) WHERE p.side='hostile' AND p.date >= ? AND p.date < ? "
+            "AND j.importance >= ? ORDER BY p.date, p.url", (d_from, d_to + " 99", min_importance)).fetchall()
+        items, seen_text = [], {}
         for x in rows:
+            if x["hash"] in seen_text:                 # той самий текст ще раз у періоді — це перепост, не новий пункт
+                seen_text[x["hash"]]["also"].append({"url": x["url"], "channel": x["channel"], "date": x["date"][:16]})
+                continue
             ents = _entities_view(x["entities"], new, first)
             fresh = [e for e in ents if e["new"] and e["first_seen"] and d_from <= e["first_seen"] <= d_to]
             prio = x["importance"] + (1 if fresh else 0)
@@ -81,7 +84,8 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
                           "priority": prio, "level": "високий" if prio >= 3 else "середній" if prio == 2 else "низький",
                           "category": x["category"], "novel_claim": bool(x["novel_claim"]), "why": x["why"],
                           "amount": x["amount"], "entities": ents, "new_entities": [e["name"] for e in fresh],
-                          "excerpt": x["text"][:EXCERPT]})
+                          "excerpt": x["text"][:EXCERPT], "reposts": x["copies"] - 1, "also": []})
+            seen_text[x["hash"]] = items[-1]
         items.sort(key=lambda i: i["date"], reverse=True)          # у межах пріоритету — найновіші вгорі
         items.sort(key=lambda i: (-i["priority"], -len(i["new_entities"])))
         total = dict(c.execute("SELECT side, COUNT(*) FROM posts WHERE date >= ? AND date < ? GROUP BY side",
@@ -141,7 +145,7 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         if kind:
             sql += f" AND kind IN ({','.join('?' * len(kind.split(',')))})"
             args += kind.split(",")
-        sql += " ORDER BY mentions DESC, first_seen DESC LIMIT ?"
+        sql += " ORDER BY texts DESC, mentions DESC, first_seen DESC LIMIT ?"
         args.append(limit)
         return [{**dict(x), "channels": json.loads(x["channels"]), "new": not x["seen_before_window"]}
                 for x in c.execute(sql, args).fetchall()]
@@ -155,25 +159,27 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         """Частота сутностей за період у ворожих постах (вердикти судді + акаунти й позивні кодом): гістограма, круги, хмара."""
         c = feed.db()
         d_from, d_to = d_from or feed.FEED_FROM, d_to or "2999-12-31"
-        rows = c.execute("SELECT j.entities, p.channel, p.text FROM posts p LEFT JOIN judged j ON p.url = j.url "
+        rows = c.execute("SELECT j.entities, p.channel, p.text, p.hash FROM posts p LEFT JOIN judged j ON p.url = j.url "
                          "WHERE p.side='hostile' AND p.date >= ? AND p.date < date(?, '+1 day')", (d_from, d_to)).fetchall()
-        count, chans, names, kinds = Counter(), defaultdict(set), defaultdict(Counter), defaultdict(Counter)
+        pubs, texts, chans, names, kinds = Counter(), defaultdict(set), defaultdict(set), defaultdict(Counter), defaultdict(Counter)
         for x in rows:
             for k, name, kd in judge.post_entities(x):
-                count[k] += 1
+                pubs[k] += 1
+                texts[k].add(x["hash"])
                 chans[k].add(x["channel"])
                 names[k][name] += 1
                 kinds[k][kd] += 1
+        count = Counter({k: len(v) for k, v in texts.items()})       # розмір = унікальні тексти, перепости окремо
         top_kind = {k: kinds[k].most_common(1)[0][0] for k in count}
         by_kind = Counter()
         for k, n in count.items():
             by_kind[top_kind[k]] += n
         new = _new_keys(c)
         items = [{"key": k, "name": names[k].most_common(1)[0][0], "kind": top_kind[k], "count": n,
-                  "channels": len(chans[k]), "new": k in new}
+                  "posts": pubs[k], "reposts": pubs[k] - n, "channels": len(chans[k]), "new": k in new}
                  for k, n in count.most_common()
                  if (not kind or top_kind[k] in kind.split(",")) and top_kind[k] not in exclude.split(",")][:limit]
-        return {"from": d_from, "to": None if d_to == "2999-12-31" else d_to, "posts": len(rows),
+        return {"from": d_from, "to": None if d_to == "2999-12-31" else d_to, "posts": len(rows), "texts": len({x["hash"] for x in rows}),
                 "judged": sum(1 for x in rows if x["entities"] is not None), "distinct": len(count), "by_kind": dict(by_kind.most_common()), "items": items}
 
     @r.get("/entities/{ekey}")
@@ -182,20 +188,24 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         e = c.execute("SELECT * FROM entities WHERE key=?", (ekey,)).fetchone()
         if not e:
             raise HTTPException(404, "Сутність не знайдено")
-        mentions, related = [], Counter()
+        mentions, related, months, texts_seen = [], Counter(), Counter(), set()
         needle = e["name"].lstrip("@")[:40]                   # нік шукаємо і як «@нік», і як «t.me/нік»
-        for x in c.execute("SELECT p.url, p.channel, p.date, p.text, j.importance, j.category, j.why, j.entities "
+        for x in c.execute("SELECT p.url, p.channel, p.date, p.text, p.hash, p.copies, j.importance, j.category, j.why, j.entities "
                            "FROM posts p LEFT JOIN judged j USING(url) WHERE p.side='hostile' AND (j.entities LIKE ? OR p.text LIKE ?) "
                            "ORDER BY p.date", (f"%{needle}%", f"%{needle}%")).fetchall():
             ents = judge.post_entities(x)
             if ekey not in [k for k, _, _ in ents]:
                 continue
+            months[x["date"][:7]] += 1
+            if x["hash"] in texts_seen:                # перепост уже показаного тексту — лише в таймлайн
+                continue
+            texts_seen.add(x["hash"])
             mentions.append({"url": x["url"], "channel": x["channel"], "date": x["date"][:10], "importance": x["importance"],
-                             "category": x["category"], "why": x["why"] or "", "excerpt": x["text"][:EXCERPT]})
+                             "category": x["category"], "why": x["why"] or "", "excerpt": x["text"][:EXCERPT],
+                             "reposts": x["copies"] - 1})
             for k, name, kd in ents:
                 if k != ekey:
                     related[(k, name, kd)] += 1
-        months = Counter(m["date"][:7] for m in mentions)
         return {**dict(e), "mention_count": e["mentions"], "channels": json.loads(e["channels"]), "new": not e["seen_before_window"],
                 "timeline": dict(sorted(months.items())), "mentions": mentions[-50:],
                 "related": [{"key": k, "name": n, "kind": kd, "together": v} for (k, n, kd), v in related.most_common(12)]}
@@ -206,11 +216,21 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         stats = {x["channel"]: dict(x) for x in c.execute(
             "SELECT channel, COUNT(*) posts, MAX(date) last, SUM(source='live') live FROM posts GROUP BY channel")}
         judged = dict(c.execute("SELECT p.channel, COUNT(*) FROM judged j JOIN posts p USING(url) GROUP BY p.channel").fetchall())
+        # перепостили: публікації інших каналів з текстом, уперше виданим цим каналом, або «переслано з» його назви
+        reposted = defaultdict(set)
+        for x in c.execute("SELECT o.channel src, q.url FROM publications q JOIN texts t ON t.hash = q.hash "
+                           "JOIN publications o ON o.url = t.first_url WHERE q.channel != o.channel "
+                           "UNION SELECT ch.username, q.url FROM publications q JOIN channels ch ON q.forwarded_from = ch.title "
+                           "WHERE q.channel != ch.username"):
+            reposted[x["src"]].add(x["url"])
+        copied = dict(c.execute("SELECT q.channel, COUNT(*) FROM publications q JOIN texts t ON t.hash = q.hash "
+                                "WHERE t.first_url != q.url GROUP BY q.channel").fetchall())
         out = []
         for ch in c.execute("SELECT * FROM channels ORDER BY side DESC, folder, username"):
             s = stats.get(ch["username"], {})
             out.append({**dict(ch), "posts": s.get("posts", 0), "last": (s.get("last") or "")[:16], "live": s.get("live") or 0,
-                        "judged": judged.get(ch["username"], 0)})
+                        "judged": judged.get(ch["username"], 0),
+                        "reposted": len(reposted.get(ch["username"], ())), "copies": copied.get(ch["username"], 0)})
         return out
 
     @r.post("/collect", status_code=202)

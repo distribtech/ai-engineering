@@ -56,13 +56,34 @@ class Verdict(BaseModel):
 
 
 def candidates(c, only_new: list[str] | None = None) -> list:
-    q = ("SELECT url, channel, date, text FROM posts WHERE side='hostile' AND (fundraising=1 OR categories!='[]') "
-         "AND url NOT IN (SELECT url FROM judged)")
+    """Ворожі пости зі збором чи категорією, чий текст ще не оцінено: по одному на текст (найраніша публікація),
+    копії отримають той самий вердикт через share_verdicts()."""
+    q = ("SELECT url, channel, date, text, hash FROM posts WHERE side='hostile' AND (fundraising=1 OR categories!='[]') "
+         "AND hash NOT IN (SELECT p.hash FROM judged j JOIN publications p ON p.url = j.url) ORDER BY date, url")
     rows = c.execute(q).fetchall()
     if only_new is not None:
         s = set(only_new)
-        rows = [r for r in rows if r["url"] in s]
-    return rows
+        hashes = {r["hash"] for r in rows if r["url"] in s}
+        rows = [r for r in rows if r["hash"] in hashes]
+    seen, out = set(), []
+    for r in rows:
+        if r["hash"] not in seen:
+            seen.add(r["hash"])
+            out.append(r)
+    return out
+
+
+def share_verdicts(c) -> int:
+    """Вердикт тексту — усім його ворожим публікаціям без вердикту (перепости, повтори): usd 0, модель та сама."""
+    before = c.total_changes
+    # вердикт найранішої оціненої публікації того самого тексту; корельований підзапит іде через індекс pub_hash
+    c.execute("INSERT OR IGNORE INTO judged "
+              "SELECT p.url, j.importance, j.category, j.novel_claim, j.entities, j.why, j.amount, j.judge, j.model, 0.0, j.at "
+              "FROM publications p JOIN texts t ON t.hash = p.hash JOIN judged j ON j.url = ("
+              "  SELECT o.url FROM publications o JOIN judged jo ON jo.url = o.url WHERE o.hash = p.hash ORDER BY o.date LIMIT 1) "
+              "WHERE p.side='hostile' AND t.copies > 1 AND NOT EXISTS (SELECT 1 FROM judged x WHERE x.url = p.url)")
+    c.commit()
+    return c.total_changes - before
 
 
 def parse(text: str) -> Verdict:
@@ -131,8 +152,9 @@ async def run(only_new: list[str] | None = None, concurrency: int = 24, log=prin
                 log(f"  {stats['ok']}/{len(rows)}  ${stats['usd']:.3f}  {time.perf_counter() - t0:.0f} с")
     await asyncio.gather(*(one(r) for r in rows))
     c.commit()
+    copies = share_verdicts(c)
     return {"judged": stats["ok"], "failed": stats["failed"], "usd": round(stats["usd"], 4),
-            "seconds": round(time.perf_counter() - t0), "candidates": len(rows)}
+            "seconds": round(time.perf_counter() - t0), "candidates": len(rows), "copies": copies}
 
 
 # ---------------------------------------------------------------- новизна сутностей (код)
@@ -172,11 +194,12 @@ def novelty(history: str | None = None) -> dict:
     Ключ — нормалізована назва; порівняння з історією — за ключем як підрядком (короткі ключі < 4 символів —
     неінформативні, їх вважаємо «старими»)."""
     c = db()
-    first, mentions, chans, names, kinds = {}, Counter(), defaultdict(set), {}, {}
-    for r in c.execute("SELECT p.url, j.entities, p.date, p.channel, p.text FROM posts p LEFT JOIN judged j USING(url) "
+    first, mentions, chans, names, kinds, texts = {}, Counter(), defaultdict(set), {}, {}, defaultdict(set)
+    for r in c.execute("SELECT p.url, j.entities, p.date, p.channel, p.text, p.hash FROM posts p LEFT JOIN judged j USING(url) "
                        "WHERE p.side='hostile' ORDER BY p.date"):
         for k, name, kind in post_entities(r):
             mentions[k] += 1
+            texts[k].add(r["hash"])
             chans[k].add(r["channel"])
             names.setdefault(k, name)
             kinds.setdefault(k, kind)
@@ -191,10 +214,11 @@ def novelty(history: str | None = None) -> dict:
             seen = int(k in hist_ids)
         else:
             seen = 1 if len(k) < 4 or k in history else 0
-        rows.append((k, names[k], kinds[k], d, url, mentions[k], json.dumps(sorted(chans[k])), seen))
-    c.executemany("INSERT INTO entities VALUES (?,?,?,?,?,?,?,?)", rows)
+        rows.append((k, names[k], kinds[k], d, url, mentions[k], json.dumps(sorted(chans[k])), seen,
+                     len(texts[k]), mentions[k] - len(texts[k])))
+    c.executemany("INSERT INTO entities VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
     c.commit()
-    return {"entities": len(rows), "new_in_window": sum(1 for r in rows if not r[-1])}
+    return {"entities": len(rows), "new_in_window": sum(1 for r in rows if not r[7])}
 
 
 # ---------------------------------------------------------------- калібрування
@@ -371,6 +395,7 @@ def import_(data=None) -> dict:
         c.executemany(f"INSERT OR IGNORE INTO {name} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", rows)
         out[name] = c.total_changes - before
     c.commit()
+    out["copies"] = share_verdicts(c)
     return out
 
 

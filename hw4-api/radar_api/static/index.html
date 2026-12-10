@@ -256,6 +256,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const keyEl = $("#key"); keyEl.value = localStorage.radarKey || ""; keyEl.onchange = () => { localStorage.radarKey = keyEl.value; };
 $("#theme").onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; };
 let lastTrace = null;
+const reposts = n => n ? `<span title="той самий текст опубліковано ще ${n} раз(и) в базі">↻ ${n} перепост${n % 10 === 1 && n % 100 !== 11 ? "" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "и" : "ів"}</span>` : "";
 
 // Сортування будь-якої таблиці кліком по заголовку: ▲ за зростанням, ▼ за спаданням.
 // Числові колонки (усі непорожні клітинки — числа) порівнюються як числа, решта — як текст;
@@ -338,12 +339,12 @@ loaders.digest = async () => {
     $("#dList").innerHTML = items.map(i => `
       <div class="card" onclick="this.classList.toggle('open')">
         <div class="meta">${status(i.level)}<span>${esc(i.category)}</span><span>@${esc(i.channel)}</span><span>${esc(i.date)}</span>
-          ${i.amount ? `<span>сума: ${esc(i.amount)}</span>` : ""}${i.novel_claim ? "<span>пост про новинку</span>" : ""}</div>
+          ${i.amount ? `<span>сума: ${esc(i.amount)}</span>` : ""}${i.novel_claim ? "<span>пост про новинку</span>" : ""}${reposts(i.reposts)}</div>
         <h3>${esc(i.why)}</h3>
         <div>${i.entities.map(e => `<button class="chip ${e.new ? "new" : ""}" title="${e.new ? "уперше з'явилась " + e.first_seen : esc(e.kind)}"
               onclick="event.stopPropagation(); openEntity('${esc(e.key)}')">${e.new ? "★ " : ""}${esc(e.name)}</button>`).join("")}</div>
         <div class="meta"><a href="${esc(i.url)}" target="_blank" onclick="event.stopPropagation()">${esc(i.url)}</a><span>натисніть, щоб розгорнути текст</span></div>
-        <div class="excerpt">${esc(i.excerpt)}…</div>
+        <div class="excerpt">${esc(i.excerpt)}…${i.also.length ? `<div class="small muted" style="margin-top:6px">Той самий текст у періоді: ${i.also.map(a => `<a href="${esc(a.url)}" target="_blank" onclick="event.stopPropagation()">@${esc(a.channel)} ${esc(a.date)}</a>`).join(", ")}</div>` : ""}</div>
       </div>`).join("") || '<p class="muted">У цьому періоді нічого важливого (або суддя ще не оцінив пости).</p>';
   } catch (e) { fail($("#dList"), e); }
 };
@@ -390,9 +391,9 @@ loaders.entities = async () => {
   const qs = new URLSearchParams({q: $("#eQ").value, only_new: $("#eNew").checked, limit: 80}); if ($("#eKind").value) qs.set("kind", $("#eKind").value);
   try {
     const list = await api("/v1/radar/entities?" + qs);
-    $("#eList").innerHTML = `<table><tr><th>Сутність</th><th>тип</th><th class="num">згадок</th><th>уперше</th></tr>` +
+    $("#eList").innerHTML = `<table><tr><th>Сутність</th><th>тип</th><th class="num" title="унікальних текстів, без копій">постів</th><th class="num" title="скільки разів ці тексти опубліковано ще раз — в інших каналах або повторно">перепостів</th><th>уперше</th></tr>` +
       list.map(e => `<tr style="cursor:pointer" onclick="openEntity('${esc(e.key)}')"><td>${e.new ? "★ " : ""}${esc(e.name)}</td>
-        <td class="muted">${KIND[e.kind] || e.kind}</td><td class="num">${e.mentions}</td><td class="muted" style="white-space:nowrap" title="${e.first_seen.slice(0, 10)}" data-sort="${e.first_seen}">${e.first_seen.slice(5, 10)}</td></tr>`).join("") +
+        <td class="muted">${KIND[e.kind] || e.kind}</td><td class="num">${e.texts}</td><td class="num">${e.reposts || ""}</td><td class="muted" style="white-space:nowrap" title="${e.first_seen.slice(0, 10)}" data-sort="${e.first_seen}">${e.first_seen.slice(5, 10)}</td></tr>`).join("") +
       "</table>" + (list.length ? "" : '<p class="muted">Нічого не знайдено.</p>');
   } catch (e) { fail($("#eList"), e); }
 };
@@ -404,13 +405,13 @@ async function openEntity(key) {
     const e = await api("/v1/radar/entities/" + encodeURIComponent(key));
     c.innerHTML = `<div class="meta">${KIND[e.kind] || e.kind}${e.new ? ' · <span class="status"><i style="background:var(--good)"></i>★ нова: до 01.08.2026 в історії ворожих каналів не траплялась</span>' : " · траплялась і раніше"}</div>
       <h2 style="margin:4px 0">${esc(e.name)}</h2>
-      <div class="meta">уперше у вікні: ${e.first_seen.slice(0, 10)} · <a href="${esc(e.first_url)}" target="_blank">перший пост</a> · згадок: ${e.mention_count} · канали: ${e.channels.map(x => "@" + esc(x)).join(", ")}</div>
-      <h4 style="margin:14px 0 4px">Згадки по місяцях</h4><div id="eChart"></div>
+      <div class="meta">уперше у вікні: ${e.first_seen.slice(0, 10)} · <a href="${esc(e.first_url)}" target="_blank">перший пост</a> · постів: ${e.texts}${e.reposts ? ` + ${e.reposts} перепостів` : ""} · канали: ${e.channels.map(x => "@" + esc(x)).join(", ")}</div>
+      <h4 style="margin:14px 0 4px">Публікації по місяцях (з перепостами)</h4><div id="eChart"></div>
       ${e.related.length ? `<h4 style="margin:10px 0 4px">Згадується разом з</h4>${e.related.map(r => `<button class="chip" onclick="openEntity('${esc(r.key)}')">${esc(r.name)} · ${r.together}</button>`).join("")}` : ""}
       <h4 style="margin:14px 0 4px">Пости</h4>
-      ${e.mentions.slice().reverse().map(m => `<div class="card" onclick="this.classList.toggle('open')"><div class="meta"><span>${m.date}</span><span>@${esc(m.channel)}</span><span>${m.importance == null ? "суддя не оцінював" : "важливість " + m.importance}</span>
+      ${e.mentions.slice().reverse().map(m => `<div class="card" onclick="this.classList.toggle('open')"><div class="meta"><span>${m.date}</span><span>@${esc(m.channel)}</span><span>${m.importance == null ? "суддя не оцінював" : "важливість " + m.importance}</span>${reposts(m.reposts)}
         <a href="${esc(m.url)}" target="_blank" onclick="event.stopPropagation()">пост</a></div><div>${esc(m.why || m.excerpt.slice(0, 160) + "…")}</div><div class="excerpt">${esc(m.excerpt)}…</div></div>`).join("")}`;
-    barChart($("#eChart"), Object.entries(e.timeline), "згадок");
+    barChart($("#eChart"), Object.entries(e.timeline), "публікацій");
   } catch (err) { fail(c, err); }
 }
 
@@ -464,7 +465,7 @@ function linePanel(cat, weeks, a, b) {      // дві серії, одна ві�
 // ---------------- ТРЕНДИ
 // ---------------- ТЕРМІНИ: гістограма, круги (площа ∝ згадкам), хмара (кегль ∝ згадкам)
 let termsData = null;
-const termTip = t => `<b>${t.new ? "★ " : ""}${esc(t.name)}</b><br>${KIND[t.kind] || t.kind} · ${t.count} постів · ${t.channels} каналів${t.new ? "<br>нова сутність" : ""}`;
+const termTip = t => `<b>${t.new ? "★ " : ""}${esc(t.name)}</b><br>${KIND[t.kind] || t.kind} · ${t.count} постів${t.reposts ? ` + ${t.reposts} перепостів` : ""} · ${t.channels} каналів${t.new ? "<br>нова сутність" : ""}`;
 function bindTerms(el, items) {
   el.querySelectorAll(".hit").forEach(g => { const t = items[+g.dataset.i];
     g.onmousemove = e => showTip(e, termTip(t)); g.onmouseleave = hideTip; g.onclick = () => { hideTip(); openEntity(t.key); }; });
@@ -532,9 +533,9 @@ function termsCloud(el, items) {
   return skipped.length;
 }
 function termsTable(el, items) {
-  el.innerHTML = `<table><tr><th>Сутність</th><th>тип</th><th class="num">постів</th><th class="num">каналів</th></tr>` +
+  el.innerHTML = `<table><tr><th>Сутність</th><th>тип</th><th class="num" title="унікальних текстів">постів</th><th class="num" title="повторні публікації тих самих текстів">перепостів</th><th class="num">каналів</th></tr>` +
     items.map(t => `<tr style="cursor:pointer" onclick="openEntity('${esc(t.key)}')"><td>${t.new ? "★ " : ""}${esc(t.name)}</td>
-      <td class="muted">${KIND[t.kind] || t.kind}</td><td class="num">${t.count}</td><td class="num">${t.channels}</td></tr>`).join("") + "</table>";
+      <td class="muted">${KIND[t.kind] || t.kind}</td><td class="num">${t.count}</td><td class="num">${t.reposts || ""}</td><td class="num">${t.channels}</td></tr>`).join("") + "</table>";
   return 0;
 }
 function renderTerms() {
@@ -542,7 +543,7 @@ function renderTerms() {
   if (!d.items.length) { el.innerHTML = '<p class="muted">За цей період сутностей немає.</p>'; return; }
   const v = $("#mView .on").dataset.v;
   const hidden = ({bars: termsBars, bubbles: termsBubbles, cloud: termsCloud, table: termsTable})[v](el, d.items);
-  $("#mInfo").textContent = `${d.posts} ворожих постів (суддя оцінив ${d.judged}; акаунти й позивні — з усіх) · ${d.distinct} різних сутностей · показано ${d.items.length - hidden}` +
+  $("#mInfo").textContent = `${d.posts} ворожих публікацій, ${d.texts} унікальних текстів (суддя оцінив ${d.judged}; акаунти й позивні — з усіх) · ${d.distinct} різних сутностей · показано ${d.items.length - hidden}` +
     (hidden ? (v === "bars" ? " (топ-40; решта — у «Таблиці»)" : ` (${hidden} найменших не вмістились — див. «Таблиця»)`) : "");
 }
 loaders.terms = async () => {
@@ -579,10 +580,10 @@ $("#tTable").onclick = () => { const v = $("#tTab").style.display === "none"; $(
 loaders.channels = async () => {
   try {
     const list = await api("/v1/radar/channels");
-    $("#cTable").innerHTML = `<table><tr><th>канал</th><th>сторона</th><th>папка</th><th class="num">постів з 01.08</th><th class="num">з них зібрано живцем</th><th class="num">оцінено суддею</th><th>останній пост</th><th></th></tr>` +
+    $("#cTable").innerHTML = `<table><tr><th>канал</th><th>сторона</th><th>папка</th><th class="num">постів з 01.08</th><th class="num">з них зібрано живцем</th><th class="num">оцінено суддею</th><th class="num" title="публікації інших каналів з текстом, уперше виданим цим каналом, або «переслано з» нього">перепостили інші</th><th class="num" title="публікації цього каналу, текст яких уперше з'явився деінде">з них чужих текстів</th><th>останній пост</th><th></th></tr>` +
       list.map(c => `<tr><td><a href="https://t.me/s/${esc(c.username)}" target="_blank">@${esc(c.username)}</a><div class="small muted">${esc(c.title || "")}</div></td>
         <td>${c.side === "hostile" ? "ворожий" : c.side === "friendly" ? "дружній" : "невідомо"}</td><td class="muted">${esc(c.folder)}</td>
-        <td class="num">${c.posts}</td><td class="num">${c.live || ""}</td><td class="num">${c.side === "hostile" ? c.judged : "—"}</td><td class="muted">${esc(c.last)}</td>
+        <td class="num">${c.posts}</td><td class="num">${c.live || ""}</td><td class="num">${c.side === "hostile" ? c.judged : "—"}</td><td class="num">${c.reposted || ""}</td><td class="num">${c.copies || ""}</td><td class="muted">${esc(c.last)}</td>
         <td><button class="btn" onclick="collect(['${esc(c.username)}'])">Зібрати</button></td></tr>`).join("") + "</table>";
     window._channels = list;
   } catch (e) { fail($("#cTable"), e); }

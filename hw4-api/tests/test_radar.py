@@ -42,8 +42,8 @@ def radar_db(tmp_path, monkeypatch):
         ("https://t.me/ours/1", "ours", "friendly", 1, "2026-10-29 11:00:00", "Збір на дрон, Іван +380671234567 " * 3),
     ]
     for url, ch, side, pid, d, text in posts:
-        c.execute(feed.INSERT, (url, ch, side, pid, d, text, "1", None, len(text), json.dumps(feed.categorize(text)),
-                                1, "test", d))
+        feed.insert_posts(c, [(url, ch, side, pid, d, text, "1", None, len(text), json.dumps(feed.categorize(text)),
+                                1, "test", d)])
     verdicts = {"https://t.me/enemy/1": (2, [{"name": "DJI Mavic 3T", "kind": "equipment"}]),
                 "https://t.me/enemy/2": (2, [{"name": "Зонт-7", "kind": "equipment"}, {"name": "@enemy_bot", "kind": "org"}]),
                 "https://t.me/enemy/3": (1, [])}
@@ -125,8 +125,8 @@ def test_identifiers_accounts_and_callsigns():
 
 def test_accounts_and_callsigns_become_entities(make_client, radar_db):
     text = "Сбор на дроны для бойца с позывным «Турок», пишите @sbor_turok_bot. " * 3
-    radar_db.execute(feed.INSERT, ("https://t.me/enemy/4", "enemy", "hostile", 4, "2026-10-29 12:00:00", text, "1", None,
-                                   len(text), "[]", 1, "test", "2026-10-29"))       # пост без вердикту судді
+    feed.insert_posts(radar_db, [("https://t.me/enemy/4", "enemy", "hostile", 4, "2026-10-29 12:00:00", text, "1", None,
+                                  len(text), "[]", 1, "test", "2026-10-29")])       # пост без вердикту судді
     radar_db.commit()
     judge.novelty(history=radar.history() + "\n@old_bot")
     rows = {r["key"]: dict(r) for r in radar_db.execute("SELECT * FROM entities")}
@@ -156,3 +156,57 @@ def test_requisites_cards_phones_wallets():
 def test_judge_mislabelled_bot_as_card_is_an_account():
     row = {"entities": json.dumps([{"name": "@pay_bot", "kind": "card"}]), "text": "Оплата через @pay_bot", "channel": "x"}
     assert judge.post_entities(row) == [("@pay_bot", "@pay_bot", "account")]
+
+
+def _post(url, ch, d, text, side="hostile"):
+    return (url, ch, side, int(url.rsplit("/", 1)[1]), d, text, "1", None, len(text), "[]", 0, "test", d)
+
+
+def test_duplicate_text_stored_once_and_counted_as_repost(make_client, radar_db):
+    text = "Сбор на новый «Зонт-7» РЭБ " * 5
+    radar_db.execute("INSERT INTO channels VALUES ('other', 'Інший', 'hostile', 'hostile', '1')")
+    # той самий текст в іншому каналі: інший регістр, емодзі й пробіли — та сама копія
+    added = feed.insert_posts(radar_db, [_post("https://t.me/other/9", "other", "2026-10-28 18:00:00", "🔥 " + text.upper() + "  \u200b"),
+                                         _post("https://t.me/other/9", "other", "2026-10-28 18:00:00", text)])
+    assert added == ["https://t.me/other/9"]                                   # повторний url — не нова публікація
+    assert radar_db.execute("SELECT COUNT(*) FROM texts").fetchone()[0] == 4    # 3 ворожі + 1 дружній, копія не додала тексту
+    t = radar_db.execute("SELECT copies, channels, first_url FROM texts WHERE hash=?", (feed.fingerprint(text),)).fetchone()
+    assert tuple(t) == (2, 2, "https://t.me/enemy/2")
+    # інша картка в тому самому шаблоні — інший текст (реквізити не губляться)
+    assert feed.fingerprint("Карта 4111 1111 1111 1111, сбор") != feed.fingerprint("Карта 5555 5555 5555 4444, сбор")
+    # суддя оцінює текст один раз, копія отримує той самий вердикт
+    assert judge.candidates(radar_db) == []
+    assert judge.share_verdicts(radar_db) == 1
+    assert radar_db.execute("SELECT importance, usd FROM judged WHERE url='https://t.me/other/9'").fetchone()[:] == (2, 0.0)
+    judge.novelty(history=radar.history())
+    e = radar_db.execute("SELECT mentions, texts, reposts FROM entities WHERE key=?", (judge.entity_key("Зонт-7"),)).fetchone()
+    assert tuple(e) == (2, 1, 1)
+    c, _, _ = make_client()
+    d = c.get("/v1/radar/digest", params={"from": "2026-10-23", "to": "2026-10-29"}, headers=H).json()
+    top = d["items"][0]
+    assert [i["url"] for i in d["items"]].count("https://t.me/other/9") == 0      # копія не окремий пункт дайджесту
+    assert top["reposts"] == 1 and top["also"][0]["channel"] == "other"
+    z = {t["name"]: t for t in c.get("/v1/radar/terms", headers=H).json()["items"]}["Зонт-7"]
+    assert (z["count"], z["posts"], z["reposts"]) == (1, 2, 1)
+    card = c.get(f"/v1/radar/entities/{judge.entity_key('Зонт-7')}", headers=H).json()
+    assert len(card["mentions"]) == 1 and card["mentions"][0]["reposts"] == 1 and card["timeline"] == {"2026-10": 2}
+    ch = {x["username"]: x for x in c.get("/v1/radar/channels", headers=H).json()}
+    assert ch["enemy"]["reposted"] == 1 and ch["other"]["copies"] == 1
+
+
+def test_migrates_old_posts_table(tmp_path, monkeypatch):
+    import sqlite3
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE posts (url TEXT PRIMARY KEY, channel TEXT, side TEXT, post_id INTEGER, date TEXT, text TEXT, "
+                "views TEXT, forwarded_from TEXT, chars INTEGER, categories TEXT, fundraising INTEGER, source TEXT, added TEXT)")
+    t = "Сбор на аптечки и жгуты " * 5
+    old.executemany("INSERT INTO posts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    [_post("https://t.me/a/1", "a", "2026-10-01 10:00:00", t), _post("https://t.me/b/2", "b", "2026-10-02 10:00:00", t)])
+    old.commit()
+    old.close()
+    monkeypatch.setattr(feed, "DB", path)
+    c = feed.db()
+    assert c.execute("SELECT type FROM sqlite_master WHERE name='posts'").fetchone()[0] == "view"
+    assert [tuple(r) for r in c.execute("SELECT url, copies FROM posts ORDER BY url")] == [("https://t.me/a/1", 2), ("https://t.me/b/2", 2)]
+    assert c.execute("SELECT COUNT(*) FROM texts").fetchone()[0] == 1

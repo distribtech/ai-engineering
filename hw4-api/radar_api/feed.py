@@ -4,14 +4,18 @@
     uv run python -m radar_api.feed collect uavdev  # докачати нові пости каналу з t.me/s (те саме робить кнопка в UI)
     uv run python -m radar_api.feed stats
 
-Сховище — SQLite output/radar.db (не в git: там сирі тексти). Файли Collector не змінюються: нові пости пишемо лише сюди.
+Сховище — SQLite output/radar.db (не в git: там сирі тексти). Кожен текст зберігається один раз (texts, за відбитком
+fingerprint), публікація — лише посилання на нього (publications); копії того самого тексту = перепости. Файли
+Collector не змінюються: нові пости пишемо лише сюди.
 Дружні тексти в UI й до моделі не потрапляють: для них рахуються лише категорії (словники, без LLM).
 """
+import hashlib
 import json
 import os
 import re
 import sqlite3
 import sys
+import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -126,20 +130,87 @@ def requisites(text: str) -> list[dict]:
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (username TEXT PRIMARY KEY, title TEXT, side TEXT, folder TEXT, subscribers TEXT);
-CREATE TABLE IF NOT EXISTS posts (
-    url TEXT PRIMARY KEY, channel TEXT, side TEXT, post_id INTEGER, date TEXT, text TEXT, views TEXT,
-    forwarded_from TEXT, chars INTEGER, categories TEXT, fundraising INTEGER, source TEXT, added TEXT);
-CREATE INDEX IF NOT EXISTS posts_date ON posts(date);
-CREATE INDEX IF NOT EXISTS posts_channel ON posts(channel, post_id);
+-- кожен унікальний текст один раз: очищений текст і все, що з нього виводиться детерміновано
+CREATE TABLE IF NOT EXISTS texts (
+    hash TEXT PRIMARY KEY, text TEXT, chars INTEGER, categories TEXT, fundraising INTEGER,
+    first_url TEXT, first_date TEXT, copies INTEGER DEFAULT 1, channels INTEGER DEFAULT 1);
+-- публікація — лише посилання й метадані; текст за відбитком hash
+CREATE TABLE IF NOT EXISTS publications (
+    url TEXT PRIMARY KEY, channel TEXT, side TEXT, post_id INTEGER, date TEXT, hash TEXT, views TEXT,
+    forwarded_from TEXT, source TEXT, added TEXT);
+CREATE INDEX IF NOT EXISTS pub_date ON publications(date);
+CREATE INDEX IF NOT EXISTS pub_channel ON publications(channel, post_id);
+CREATE INDEX IF NOT EXISTS pub_hash ON publications(hash);
 CREATE TABLE IF NOT EXISTS judged (
     url TEXT PRIMARY KEY, importance INTEGER, category TEXT, novel_claim INTEGER, entities TEXT, why TEXT,
     amount TEXT, judge TEXT, model TEXT, usd REAL, at TEXT);
 CREATE TABLE IF NOT EXISTS entities (
     key TEXT PRIMARY KEY, name TEXT, kind TEXT, first_seen TEXT, first_url TEXT, mentions INTEGER,
-    channels TEXT, seen_before_window INTEGER);
+    channels TEXT, seen_before_window INTEGER, texts INTEGER, reposts INTEGER);
 CREATE TABLE IF NOT EXISTS labels (
     url TEXT, annotator TEXT, importance INTEGER, novel INTEGER, note TEXT, at TEXT, PRIMARY KEY (url, annotator));
 """
+# Для читання — як і раніше «posts»: публікація + її текст. copies — скільки разів цей текст опубліковано в базі.
+VIEW = """
+CREATE VIEW IF NOT EXISTS posts AS
+SELECT p.url, p.channel, p.side, p.post_id, p.date, t.text, p.views, p.forwarded_from, t.chars, t.categories,
+       t.fundraising, p.source, p.added, p.hash, t.copies, t.first_url
+FROM publications p JOIN texts t ON t.hash = p.hash;
+"""
+
+_INVISIBLE = re.compile(r"[\u200b-\u200f\u2060\ufeff\u00ad]")
+
+
+def clean(text: str) -> str:
+    """Рафінований текст: без невидимих символів і хвостових пробілів, не більше одного порожнього рядка поспіль."""
+    text = _INVISIBLE.sub("", unicodedata.normalize("NFC", text or ""))
+    text = "\n".join(line.rstrip() for line in text.splitlines())
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def fingerprint(text: str) -> str:
+    """Відбиток для дублів: регістр, пробіли, емодзі й розділові знаки не важать; цифри, ніки й посилання — важать
+    (шаблонний пост з іншою карткою чи сумою — інший текст, реквізити не губляться)."""
+    norm = re.sub(r"[^\w]+", " ", unicodedata.normalize("NFKC", text).lower()).strip()
+    return hashlib.sha1(norm.encode()).hexdigest()[:16]
+
+
+def insert_posts(c: sqlite3.Connection, rows) -> list[str]:
+    """Рядки post_row → texts (новий текст) + publications (посилання). Вже відома публікація пропускається.
+    Повертає url справді нових публікацій."""
+    added, touched = [], set()
+    for url, ch, side, pid, d, text, views, fwd, _chars, _cats, _fund, source, at in rows:
+        if c.execute("SELECT 1 FROM publications WHERE url=?", (url,)).fetchone():
+            continue
+        text = clean(text)
+        h = fingerprint(text)
+        c.execute("INSERT OR IGNORE INTO texts (hash, text, chars, categories, fundraising, first_url, first_date) "
+                  "VALUES (?,?,?,?,?,?,?)", (h, text, len(text), json.dumps(categorize(text), ensure_ascii=False),
+                                             int(is_fundraising(text)), url, d))
+        # раніша публікація, зібрана пізніше, — оригінал
+        c.execute("UPDATE texts SET first_url=?, first_date=?, text=? WHERE hash=? AND first_date > ?", (url, d, text, h, d))
+        c.execute("INSERT INTO publications VALUES (?,?,?,?,?,?,?,?,?,?)", (url, ch, side, pid, d, h, views, fwd, source, at))
+        added.append(url)
+        touched.add(h)
+    c.executemany("UPDATE texts SET copies=(SELECT COUNT(*) FROM publications WHERE hash=:h), "
+                  "channels=(SELECT COUNT(DISTINCT channel) FROM publications WHERE hash=:h) WHERE hash=:h",
+                  [{"h": h} for h in touched])
+    return added
+
+
+def _migrate(c: sqlite3.Connection) -> None:
+    """Стара схема (posts — таблиця з текстом у кожному рядку) → texts + publications. Вердикти й мітки не чіпаємо."""
+    kind = c.execute("SELECT type FROM sqlite_master WHERE name='posts'").fetchone()
+    if kind and kind[0] == "table":
+        rows = c.execute("SELECT url, channel, side, post_id, date, text, views, forwarded_from, chars, categories, "
+                         "fundraising, source, added FROM posts ORDER BY date").fetchall()
+        insert_posts(c, [tuple(r) for r in rows])
+        c.execute("DROP TABLE posts")
+        c.commit()
+    cols = {r[1] for r in c.execute("PRAGMA table_info(entities)")}
+    if "texts" not in cols:                       # похідна таблиця: novelty() перебудує
+        c.execute("DROP TABLE entities")
+        c.executescript(SCHEMA)
 
 
 def db(path: Path | None = None) -> sqlite3.Connection:
@@ -150,6 +221,8 @@ def db(path: Path | None = None) -> sqlite3.Connection:
     c.execute("PRAGMA journal_mode=WAL")        # читачі (API) не чекають на запис судді
     c.execute("PRAGMA busy_timeout=30000")
     c.executescript(SCHEMA)
+    _migrate(c)
+    c.executescript(VIEW)
     return c
 
 
@@ -170,7 +243,6 @@ def post_row(ch: dict, p: dict, source: str) -> tuple | None:
             int(is_fundraising(text)), source, datetime.now().isoformat(timespec="seconds"))
 
 
-INSERT = "INSERT OR IGNORE INTO posts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
 
 def load(since: str = FEED_FROM) -> Counter:
@@ -188,9 +260,7 @@ def load(since: str = FEED_FROM) -> Counter:
                 r = post_row(ch, p, "collector")
                 if r:
                     rows.append(r)
-        before = c.total_changes
-        c.executemany(INSERT, rows)
-        n[ch.get("side", "unknown")] += c.total_changes - before
+        n[ch.get("side", "unknown")] += len(insert_posts(c, rows))
     c.commit()
     return n
 
@@ -238,13 +308,11 @@ def collect(channel: str, max_pages: int = 5, log=print) -> dict:
             break
         before = min(p["id"] for p in posts)
     rows = [r for r in (post_row(dict(ch), p, "live") for p in got) if r]
-    before_n = c.total_changes
-    c.executemany(INSERT, rows)
+    added = insert_posts(c, rows)
     c.commit()
-    added = c.total_changes - before_n
-    return {"channel": channel, "pages": pages, "fetched": len(got), "added": added,
+    return {"channel": channel, "pages": pages, "fetched": len(got), "added": len(added),
             "newest": max((p["date"] or "")[:10] for p in got) if got else None,
-            "new_urls": [r[0] for r in rows][:200]}
+            "new_urls": added[:200]}
 
 
 def stats() -> dict:
