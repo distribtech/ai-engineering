@@ -95,7 +95,9 @@ pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto
     <button data-t="labels">Розмітка</button>
     <button data-t="ops">Службове</button>
   </nav>
-  <div class="keybox">ключ API <input id="key" type="password" size="16" placeholder="X-API-Key">
+  <div class="keybox"><span title="Хто відповідає на питання й оцінює нові пости при зборі">модель</span>
+    <select id="model" style="max-width:220px"><option value="auto">авто: OpenRouter → gemma</option></select>
+    ключ API <input id="key" type="password" size="16" placeholder="X-API-Key">
     <button class="btn" id="theme" title="Тема">◐</button></div>
 </header>
 <div class="tip" id="tip"></div>
@@ -189,11 +191,21 @@ pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto
   </div>
   <h3>Калібрування судді</h3>
   <div id="lCal"></div>
+  <h3>Інші моделі-судді на тій самій розмітці</h3>
+  <p class="small muted">Той самий промпт judge-v1 на всіх розмічених постах; дайджест не змінюється. Локальні — $0.</p>
+  <div class="row"><select id="lTryModel"></select><button class="btn" id="lTry">Перевірити модель</button><span id="lTryJob" class="small"></span></div>
+  <div id="lModels"></div>
 </section>
 
 <!-- ======================= СЛУЖБОВЕ ======================= -->
 <section id="ops">
   <div class="tiles" id="oTiles"></div>
+  <h3>Локальні моделі (Ollama на GPU)</h3>
+  <p class="small muted">Завантажена модель лишається в GPU 30 хв після останнього запиту. Кілька малих можна тримати разом;
+    якщо модель не влазить, Ollama кладе частину шарів на CPU — тоді вона в рази повільніша (стовпчик «на CPU»).
+    Вибрати модель для питань і судді — у шапці. Показано лише моделі з викликом інструментів (агенту потрібен пошук).</p>
+  <div id="oGpu"></div>
+  <div id="oModels"></div>
   <div class="row"><input id="oTrace" placeholder="trace_id" size="20"><button class="btn" id="oTraceGo">Показати trace</button></div>
   <div id="oTraceOut"></div>
   <h3>Метрики (Prometheus, вибране)</h3>
@@ -272,7 +284,7 @@ $("#qGo").onclick = async () => {
   const t0 = performance.now(); let first = null;
   try {
     const r = await fetch("/v1/ask/stream", {method: "POST", headers: {"X-API-Key": keyEl.value, "content-type": "application/json"},
-                                             body: JSON.stringify({question: q})});
+                                             body: JSON.stringify({question: q, model: $("#model").value})});
     if (!r.ok) throw new Error(`${r.status}: ${(await r.json()).detail}`);
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) {
@@ -406,7 +418,7 @@ loaders.channels = async () => {
 async function collect(chans) {
   const box = $("#cJob");
   try {
-    const j = await api("/v1/radar/collect", {method: "POST", body: JSON.stringify({channels: chans, max_pages: 3})});
+    const j = await api("/v1/radar/collect", {method: "POST", body: JSON.stringify({channels: chans, max_pages: 3, judge_model: $("#model").value})});
     box.innerHTML = `<div class="banner" style="border-left-color:var(--s1)">Задача ${j.job_id}: ${j.status}…</div>`;
     for (;;) {
       await new Promise(r => setTimeout(r, 2000));
@@ -414,7 +426,7 @@ async function collect(chans) {
       const res = (s.result || []).filter(x => x.channel).map(x => x.error ? `@${x.channel}: помилка` : `@${x.channel}: +${x.added}`).join(" · ");
       const tail = (s.result || []).find(x => x.judge);
       box.innerHTML = `<div class="banner" style="border-left-color:var(--s1)"><b>Збір: ${s.status}</b> · ${s.progress}/${s.total ?? "?"} кроків<br><span class="small">${esc(res)}</span>
-        ${tail ? `<br>нових постів: ${tail.new_posts}, суддя оцінив ${tail.judge.judged} ворожих ($${tail.judge.usd}), нових сутностей у вікні: ${tail.novelty.new_in_window}` : ""}${s.error ? `<br><span class="err">${esc(s.error)}</span>` : ""}</div>`;
+        ${tail ? `<br>нових постів: ${tail.new_posts}, суддя (${esc($("#model").selectedOptions[0]?.textContent || "")}) оцінив ${tail.judge.judged} ворожих ($${tail.judge.usd}), нових сутностей у вікні: ${tail.novelty.new_in_window}` : ""}${s.error ? `<br><span class="err">${esc(s.error)}</span>` : ""}</div>`;
       if (["done", "failed", "interrupted"].includes(s.status)) break;
     }
     loaders.channels();
@@ -441,7 +453,33 @@ loaders.labels = async () => {
         <td class="num">${m.kappa_quadratic}</td><td class="num">${m.important_accuracy}</td><td class="num">${m.important_kappa}</td><td class="num">${m.judge_overrates} / ${m.judge_underrates}</td>
         <td class="num">${m.novel_agreement}</td></tr>`).join("") + "</table>" : "<p class='muted'>Ще немає оцінок судді для розмічених постів.</p>") +
       (cal.claude_vs_human ? `<p class="small">Згода claude ↔ людина: ${cal.claude_vs_human.n} постів, точний збіг ${cal.claude_vs_human.exact}, κ ${cal.claude_vs_human.kappa_quadratic}</p>` : "");
+    renderModelCal();
   } catch (e) { fail($("#lPost"), e); }
+};
+async function renderModelCal() {
+  try {
+    const r = await api("/v1/radar/calibration/models");
+    $("#lModels").innerHTML = Object.entries(r.by_annotator).map(([a, rows]) => `<p class="small muted">проти міток: ${a === "claude" ? "claude (LLM)" : esc(a)}</p><table>
+      <tr><th>модель</th><th class="num">постів</th><th class="num">с/пост</th><th class="num">точний збіг</th><th class="num">±1</th><th class="num">κ (квадр.)</th>
+      <th class="num">κ «важливо»</th><th class="num">завищив / занизив</th></tr>` + rows.map(m => `<tr><td>${esc(m.model)}${m.main ? ' <span class="small muted">(суддя дайджесту)</span>' : ""}</td>
+      <td class="num">${m.n}</td><td class="num">${m.sec_per_post ?? "—"}</td><td class="num">${m.exact}</td><td class="num">${m.within_1}</td><td class="num">${m.kappa_quadratic}</td>
+      <td class="num">${m.important_kappa}</td><td class="num">${m.judge_overrates} / ${m.judge_underrates}</td></tr>`).join("") + "</table>").join("");
+  } catch (e) { fail($("#lModels"), e); }
+}
+$("#lTry").onclick = async () => {
+  const box = $("#lTryJob"); $("#lTry").disabled = true;
+  try {
+    const j = await api("/v1/radar/calibration/models", {method: "POST", body: JSON.stringify({model: $("#lTryModel").value})});
+    for (;;) {
+      await new Promise(r => setTimeout(r, 2000));
+      const s = await api(j.status_url);
+      box.textContent = `${s.status}: ${s.progress ?? 0}/${s.total ?? "?"}` + (s.error ? ` — ${s.error}` : "");
+      if (s.status === "running" && s.progress) renderModelCal();
+      if (["done", "failed", "interrupted"].includes(s.status)) break;
+    }
+    renderModelCal();
+  } catch (e) { box.textContent = String(e.message || e); }
+  $("#lTry").disabled = false;
 };
 $$("#lScale [data-v]").forEach(b => b.onclick = () => { lVal = +b.dataset.v; $$("#lScale [data-v]").forEach(x => x.classList.toggle("on", x === b)); $("#lSave").disabled = !lCur; });
 $("#lSave").onclick = async () => {
@@ -450,6 +488,41 @@ $("#lSave").onclick = async () => {
   loaders.labels();
 };
 document.addEventListener("keydown", e => { if ($("#labels").classList.contains("on") && "0123".includes(e.key) && document.activeElement.tagName !== "INPUT") $(`#lScale [data-v="${e.key}"]`).click(); });
+
+// ---------------- МОДЕЛІ
+const modelEl = $("#model");
+modelEl.onchange = () => { localStorage.radarModel = modelEl.value; };
+async function refreshModels() {
+  try {
+    const r = await api("/v1/models");
+    const auto = `<option value="auto">авто: ${esc(r.auto.name)}${r.auto.primary_key ? "" : " (немає ключа: лише локальна)"}</option>`;
+    const loc = r.models.map(m => `<option value="${esc(m.id)}">GPU: ${esc(m.name)} · ${m.params || m.size_gb + " ГБ"}${m.loaded ? " ●" : ""}</option>`).join("");
+    const want = localStorage.radarModel || "auto";
+    modelEl.innerHTML = auto + loc; modelEl.value = [...modelEl.options].some(o => o.value === want) ? want : "auto";
+    $("#lTryModel").innerHTML = loc + `<option value="auto">${esc(r.auto.name)} (OpenRouter, платно)</option>`;
+    return r;
+  } catch (e) { return null; }
+}
+async function renderModels() {
+  const r = await refreshModels(); if (!r) return fail($("#oModels"), new Error("не вдалося отримати список моделей"));
+  const g = r.gpu;
+  $("#oGpu").innerHTML = g ? `<div class="small">${esc(g.name)}: зайнято ${g.used_gb} з ${g.total_gb} ГБ
+    <div style="height:8px;background:var(--grid);border-radius:4px;max-width:420px;margin:4px 0 10px"><div style="height:8px;border-radius:4px;background:var(--s1);width:${Math.min(100, 100 * g.used_gb / g.total_gb)}%"></div></div></div>` : "";
+  if (!r.ollama) return $("#oModels").innerHTML = `<p class="err">${esc(r.error)}</p>`;
+  $("#oModels").innerHTML = `<table><tr><th>модель</th><th class="num">параметрів</th><th class="num">на диску, ГБ</th><th>стан</th><th class="num">у VRAM, ГБ</th><th class="num">на CPU</th><th></th></tr>` +
+    r.models.map(m => `<tr><td>${esc(m.name)} <span class="small muted">${esc(m.family || "")} ${esc(m.quant || "")}</span></td><td class="num">${esc(m.params || "")}</td>
+      <td class="num">${m.size_gb}</td><td>${m.loaded ? '<span class="status"><i style="background:var(--good)"></i>завантажена</span>' : '<span class="muted">—</span>'}</td>
+      <td class="num">${m.vram_gb || ""}</td><td class="num">${m.loaded ? (m.on_cpu_pct ? `<span class="status"><i style="background:var(--warning)"></i>▲ ${m.on_cpu_pct} %</span>` : "0 %") : ""}</td>
+      <td><button class="btn" data-act="${m.loaded ? "unload" : "load"}" data-name="${esc(m.name)}">${m.loaded ? "Вивантажити" : "Завантажити"}</button>
+      <button class="btn" data-use="${esc(m.id)}">Вибрати</button></td></tr>`).join("") + "</table>";
+  $$("#oModels [data-act]").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = b.dataset.act === "load" ? "Завантаження…" : "Вивантаження…";
+    try { await api("/v1/models/" + b.dataset.act, {method: "POST", body: JSON.stringify({name: b.dataset.name})}); }
+    catch (e) { fail($("#oModels"), e); return; }
+    renderModels();
+  });
+  $$("#oModels [data-use]").forEach(b => b.onclick = () => { modelEl.value = b.dataset.use; modelEl.onchange(); });
+}
 
 // ---------------- СЛУЖБОВЕ
 loaders.ops = async () => {
@@ -462,6 +535,7 @@ loaders.ops = async () => {
       .map(([v, l]) => `<div class="tile"><div class="v" style="font-size:17px">${esc(v)}</div><div class="l">${l}</div></div>`).join("");
     $("#oMetrics").textContent = m.split("\n").filter(l => /^radar_(requests_total|guard_events_total|dont_know_total|cost_usd_total|budget_used_ratio|fallbacks_total|alerts_total|provider_errors_total|cache_total|rate_limited_total)/.test(l)).join("\n") || "(ще немає запитів)";
     if (lastTrace && !$("#oTrace").value) $("#oTrace").value = lastTrace;
+    renderModels();
   } catch (e) { fail($("#oTiles"), e); }
 };
 $("#oTraceGo").onclick = async () => {
@@ -474,6 +548,7 @@ $("#oTraceGo").onclick = async () => {
 };
 
 // старт
+refreshModels();
 const start = decodeURIComponent(location.hash.slice(1));
 if (start.startsWith("entity=")) { $("[data-t=entities]").click(); openEntity(start.slice(7)); }
 else if (start && $(`[data-t=${start}]`)) $(`[data-t=${start}]`).click(); else loaders.digest();

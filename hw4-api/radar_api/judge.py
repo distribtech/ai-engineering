@@ -10,6 +10,7 @@
 """
 import asyncio
 import json
+import os
 import random
 import re
 import sys
@@ -87,13 +88,26 @@ async def judge_one(llm, row) -> tuple[Verdict, float, str]:
     raise ValueError(f"суддя не дав валідний JSON: {last}")
 
 
-async def run(only_new: list[str] | None = None, concurrency: int = 24, log=print) -> dict:
+async def run(only_new: list[str] | None = None, concurrency: int = 24, log=print, model: str | None = None) -> dict:
+    """model: None/auto — OpenRouter (з правилами запасної нижче); local:<назва> — лише локальна модель Ollama."""
     from radar_api import llm as llm_mod
     s = Settings()
-    s.fallback_model = ""                 # пакетна оцінка не має сидіти на запасній моделі по хвилині на пост
-    llm = llm_mod.build(s)
     c = db()
     rows = candidates(c, only_new)
+    # Запасна модель на GPU (Ollama) — якщо ключа OpenRouter немає, він вичерпаний, або постів небагато (живий збір).
+    # Великий прогін при робочому ключі на неї не переходить: там збій провайдера — привід зупинитись, а не
+    # годинами рахувати іншою моделлю. JUDGE_FALLBACK=1 — дозволити завжди, 0 — ніколи.
+    mode = os.getenv("JUDGE_FALLBACK", "auto")
+    allow = mode == "1" or (mode == "auto" and (not s.primary_key or len(rows) <= 200))
+    if not allow:
+        s.fallback_model = ""
+    llm = llm_mod.build(s)
+    if model and model != "auto":
+        from radar_api.local import LocalModels
+        llm = await LocalModels(s).llm(model)
+        concurrency = min(concurrency, 4)          # Ollama паралелить мало (OLLAMA_NUM_PARALLEL), решта — у черзі
+    elif not s.primary_key:
+        concurrency = min(concurrency, 2)          # Ollama однаково рахує по черзі; більше — лише таймаути
     sem = asyncio.Semaphore(concurrency)
     stats = Counter()
     t0 = time.perf_counter()
@@ -195,29 +209,94 @@ def kappa(a: list[int], b: list[int], weights: str | None = None, k: int = 4) ->
     return round(1 - do / de, 3) if de else float("nan")
 
 
+def agreement(rows) -> dict:
+    """rows: li, ln (мітка), ji, jn (суддя), url."""
+    li, ji = [r["li"] for r in rows], [r["ji"] for r in rows]
+    bl, bj = [int(x >= 2) for x in li], [int(x >= 2) for x in ji]
+    n = len(rows)
+    return {
+        "n": n,
+        "exact": round(sum(x == y for x, y in zip(li, ji)) / n, 3),
+        "within_1": round(sum(abs(x - y) <= 1 for x, y in zip(li, ji)) / n, 3),
+        "kappa_quadratic": kappa(li, ji, "quadratic"),
+        "important_accuracy": round(sum(x == y for x, y in zip(bl, bj)) / n, 3),
+        "important_kappa": kappa(bl, bj, k=2),
+        "judge_overrates": sum(y > x for x, y in zip(li, ji)),
+        "judge_underrates": sum(y < x for x, y in zip(li, ji)),
+        "novel_agreement": round(sum(int(r["ln"]) == int(r["jn"]) for r in rows) / n, 3),
+        "label_dist": dict(Counter(li)), "judge_dist": dict(Counter(ji)),
+        "disagreements": [{"url": r["url"], "label": r["li"], "judge": r["ji"]} for r in rows if abs(r["li"] - r["ji"]) >= 2],
+    }
+
+
 def calibrate() -> dict:
     c = db()
     out = {}
     for ann in [r[0] for r in c.execute("SELECT DISTINCT annotator FROM labels")]:
         rows = c.execute("SELECT l.importance li, l.novel ln, j.importance ji, j.novel_claim jn, l.url FROM labels l "
                          "JOIN judged j USING(url) WHERE l.annotator=?", (ann,)).fetchall()
-        if not rows:
-            continue
-        li, ji = [r["li"] for r in rows], [r["ji"] for r in rows]
-        bl, bj = [int(x >= 2) for x in li], [int(x >= 2) for x in ji]
-        out[ann] = {
-            "n": len(rows),
-            "exact": round(sum(x == y for x, y in zip(li, ji)) / len(rows), 3),
-            "within_1": round(sum(abs(x - y) <= 1 for x, y in zip(li, ji)) / len(rows), 3),
-            "kappa_quadratic": kappa(li, ji, "quadratic"),
-            "important_accuracy": round(sum(x == y for x, y in zip(bl, bj)) / len(rows), 3),
-            "important_kappa": kappa(bl, bj, k=2),
-            "judge_overrates": sum(y > x for x, y in zip(li, ji)),
-            "judge_underrates": sum(y < x for x, y in zip(li, ji)),
-            "novel_agreement": round(sum(int(r["ln"]) == int(r["jn"]) for r in rows) / len(rows), 3),
-            "label_dist": dict(Counter(li)), "judge_dist": dict(Counter(ji)),
-            "disagreements": [{"url": r["url"], "label": r["li"], "judge": r["ji"]} for r in rows if abs(r["li"] - r["ji"]) >= 2],
-        }
+        if rows:
+            out[ann] = agreement(rows)
+    return out
+
+
+# ---------------------------------------------------------------- інші моделі-судді на тій самій розмітці
+
+ALT = """CREATE TABLE IF NOT EXISTS judged_alt (url TEXT, model TEXT, importance INTEGER, novel_claim INTEGER,
+    category TEXT, seconds REAL, usd REAL, at TEXT, PRIMARY KEY (url, model))"""
+
+
+async def try_model(model: str, concurrency: int = 4, progress=None) -> dict:
+    """Той самий промпт judge-v1 іншою моделлю на всіх розмічених постах → judged_alt; основний дайджест не змінюється."""
+    from radar_api import llm as llm_mod
+    from radar_api.local import LocalModels
+    s = Settings()
+    s.fallback_model = ""
+    llm = await LocalModels(s).llm(model) if model.startswith("local:") else llm_mod.build(s)
+    c = db()
+    c.execute(ALT)
+    rows = c.execute("SELECT * FROM posts WHERE url IN (SELECT DISTINCT url FROM labels) ORDER BY url").fetchall()
+    sem, done, failed, t0 = asyncio.Semaphore(concurrency), [0], [0], time.perf_counter()
+    name = model.removeprefix("local:")
+
+    async def one(row):
+        async with sem:
+            t = time.perf_counter()
+            try:
+                v, usd, _ = await judge_one(llm, row)
+            except Exception:  # noqa: BLE001
+                failed[0] += 1
+            else:
+                c.execute("INSERT OR REPLACE INTO judged_alt VALUES (?,?,?,?,?,?,?,?)",
+                          (row["url"], name, v.importance, int(v.novel_claim), v.category, round(time.perf_counter() - t, 2),
+                           usd, datetime.now().isoformat(timespec="seconds")))
+                c.commit()
+            done[0] += 1
+            if progress:
+                await progress(done[0], len(rows))
+    await asyncio.gather(*(one(r) for r in rows))
+    return {"model": name, "posts": len(rows), "failed": failed[0], "seconds": round(time.perf_counter() - t0, 1)}
+
+
+def compare_models() -> dict:
+    """Кожна модель-суддя проти кожного анотатора: основний суддя (judged) і ті, що перевірені через try_model."""
+    c = db()
+    c.execute(ALT)
+    out = {}
+    main_model = (c.execute("SELECT model FROM judged GROUP BY model ORDER BY COUNT(*) DESC LIMIT 1").fetchone() or ["?"])[0]
+    for ann in [r[0] for r in c.execute("SELECT DISTINCT annotator FROM labels")]:
+        res = []
+        rows = c.execute("SELECT l.importance li, l.novel ln, j.importance ji, j.novel_claim jn, l.url FROM labels l "
+                         "JOIN judged j USING(url) WHERE l.annotator=?", (ann,)).fetchall()
+        if rows:
+            res.append({"model": main_model, "main": True, "sec_per_post": None, **agreement(rows)})
+        for (m,) in c.execute("SELECT DISTINCT model FROM judged_alt ORDER BY model").fetchall():
+            rows = c.execute("SELECT l.importance li, l.novel ln, a.importance ji, a.novel_claim jn, l.url, a.seconds sec "
+                             "FROM labels l JOIN judged_alt a USING(url) WHERE l.annotator=? AND a.model=?", (ann, m)).fetchall()
+            if rows:
+                res.append({"model": m, "main": False, "sec_per_post": round(sum(r["sec"] for r in rows) / len(rows), 1),
+                            **agreement(rows)})
+        out[ann] = res
     return out
 
 

@@ -84,3 +84,20 @@ def test_entity_card_and_auth(make_client, radar_db):
     assert card["mentions"][0]["url"] == "https://t.me/enemy/2"
     assert c.get("/v1/radar/digest", headers={"X-API-Key": "nope"}).status_code == 401
     assert c.get("/v1/radar/digest", headers={"X-API-Key": PUBLIC}).status_code == 200
+
+
+def test_try_model_job_reports_status(make_client, radar_db, monkeypatch):
+    async def fake_try(model, progress=None):
+        await progress(1, 1)
+        return {"model": "qwen3:8b", "posts": 1, "failed": 0, "seconds": 0.1}
+    monkeypatch.setattr(judge, "try_model", fake_try)
+    c, s, _ = make_client()
+
+    class Local:
+        async def llm(self, choice, tools=True):
+            return object()
+    s.local = Local()
+    j = c.post("/v1/radar/calibration/models", json={"model": "local:qwen3:8b"}, headers=H).json()
+    st = c.get(j["status_url"], headers=H)
+    assert st.status_code == 200 and st.json()["status"] == "done" and st.json()["result"][0]["model"] == "qwen3:8b"
+    assert c.post("/v1/radar/calibration/models", json={"model": "local:x"}, headers={"X-API-Key": PUBLIC}).status_code == 403

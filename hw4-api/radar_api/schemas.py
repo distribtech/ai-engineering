@@ -11,6 +11,8 @@ class Strict(BaseModel):
 class AskRequest(Strict):
     question: str = Field(min_length=2, max_length=1000, description="Питання аналітика про корпус каналів")
     no_cache: bool = Field(default=False, description="Не брати відповідь з кешу (наприклад, після нового збору)")
+    model: str | None = Field(default=None, pattern=r"^(auto|local:[\w.\-/]+(:[\w.\-]+)?)$",
+                              description="auto — OpenRouter → запасна; local:<модель Ollama> — лише локальна на GPU, $0")
 
 
 class GuardEvent(BaseModel):

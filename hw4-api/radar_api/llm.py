@@ -49,6 +49,9 @@ def _code(e: Exception) -> str:
 
 
 RETRYABLE = lambda code: code in ("timeout", "connection", "429") or code.startswith("5")  # noqa: E731
+# Ключ невірний, вичерпаний ліміт чи порожній рахунок: у запасного провайдера свій доступ, тож переходимо на нього,
+# а основного вимикаємо одразу на весь період breaker — за секунди ключ сам не оживе.
+ACCOUNT = lambda code: code in ("401", "402", "403")  # noqa: E731
 
 
 def with_cache_control(messages: list[dict]) -> list[dict]:
@@ -98,11 +101,11 @@ class FallbackLLM:
                 reply = await self._call(p, messages, specs, max_tokens, tool_choice, tok)
             except ProviderError as e:
                 self.failures[p.name] += 1
-                if self.failures[p.name] >= self.breaker_failures:
+                if self.failures[p.name] >= self.breaker_failures or ACCOUNT(e.code):
                     self.open_until[p.name] = time.monotonic() + self.breaker_seconds
                 self.on_event("error", p.name, e.code)
                 errors.append(str(e))
-                if emitted or not RETRYABLE(e.code):      # текст уже пішов клієнту або помилка не тимчасова
+                if emitted or not (RETRYABLE(e.code) or ACCOUNT(e.code)):      # текст уже пішов клієнту або помилка не тимчасова
                     raise ProviderDown("; ".join(errors)) from e
                 continue
             self.failures[p.name] = 0

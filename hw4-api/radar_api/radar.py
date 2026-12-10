@@ -18,6 +18,8 @@ EXCERPT = 420
 class CollectRequest(BaseModel):
     channels: list[str] | None = Field(default=None, max_length=40, description="За замовчуванням — усі канали обох сторін")
     max_pages: int = Field(default=3, ge=1, le=10)
+    judge_model: str | None = Field(default=None, pattern=r"^(auto|local:[\w.\-/]+(:[\w.\-]+)?)$",
+                                    description="Хто оцінює нові пости: auto (OpenRouter) або local:<модель Ollama>")
 
 
 class LabelIn(BaseModel):
@@ -189,11 +191,16 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         bad = [x for x in chans if x not in known]
         if bad:
             raise HTTPException(422, f"Невідомі канали: {bad}")
-        jid = await s.store.job_create("collect", key.name, {"channels": chans})
-        bg.add_task(run_collect, jid, chans, req.max_pages, s)
+        if req.judge_model and req.judge_model != "auto":
+            try:
+                await s.local.llm(req.judge_model)
+            except Exception as e:  # noqa: BLE001
+                raise HTTPException(422, f"Модель {req.judge_model} недоступна: {e}") from e
+        jid = await s.store.job_create("collect", key.name, {"channels": chans, "judge_model": req.judge_model or "auto"})
+        bg.add_task(run_collect, jid, chans, req.max_pages, s, req.judge_model)
         return {"job_id": jid, "status": "queued", "status_url": f"/v1/jobs/{jid}"}
 
-    async def run_collect(jid: str, chans: list[str], max_pages: int, s):
+    async def run_collect(jid: str, chans: list[str], max_pages: int, s, judge_model: str | None = None):
         """Збір → суддя для нових ворожих постів → перерахунок новизни. Збір синхронний (requests) — у потоці."""
         await s.store.job_update(jid, {"status": "running", "total": len(chans) + 2, "progress": 0})
         results, new_urls = [], []
@@ -207,7 +214,7 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
                 results.append({k: v for k, v in res.items() if k != "new_urls"})
                 await s.store.job_update(jid, {"progress": i + 1, "result": results})
             hostile_new = [u for u in new_urls if feed.db().execute("SELECT side FROM posts WHERE url=?", (u,)).fetchone()[0] == "hostile"]
-            jr = await judge.run(only_new=hostile_new, concurrency=12, log=lambda *_: None) if hostile_new else {"judged": 0, "usd": 0}
+            jr = await judge.run(only_new=hostile_new, concurrency=12, log=lambda *_: None, model=judge_model) if hostile_new else {"judged": 0, "usd": 0}
             await s.store.job_update(jid, {"progress": len(chans) + 1})
             nv = await asyncio.to_thread(judge.novelty, history())
             results.append({"judge": jr, "novelty": nv, "new_posts": len(new_urls)})
@@ -254,6 +261,40 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
                      "kappa_quadratic": judge.kappa(a, b, "quadratic")}
         return {"judge": judge.JUDGE_VERSION, "by_annotator": res, "claude_vs_human": agree,
                 "note": "мітки claude — LLM-анотатор за тією ж рубрикою (не людина); людські — вкладка «Розмітка»"}
+
+    class TryModel(BaseModel):
+        model: str = Field(pattern=r"^(auto|local:[\w.\-/]+(:[\w.\-]+)?)$")
+
+    @r.get("/calibration/models")
+    def calibration_models(key=Depends(api_key)):
+        """Моделі-судді на тій самій розмітці: основний суддя дайджесту й перевірені через POST /calibration/models."""
+        return {"judge": judge.JUDGE_VERSION, "by_annotator": judge.compare_models()}
+
+    @r.post("/calibration/models", status_code=202)
+    async def calibration_try(req: TryModel, bg: BackgroundTasks, key=Depends(limited), s=Depends(get_services)):
+        """Прогнати модель (зазвичай локальну, $0) на розмічених постах тим самим промптом; дайджест не змінюється."""
+        if key.group == "public":
+            raise HTTPException(403, "Публічний ключ не запускає моделі")
+        if req.model != "auto":
+            try:
+                await s.local.llm(req.model)
+            except Exception as e:  # noqa: BLE001
+                raise HTTPException(422, f"Модель {req.model} недоступна: {e}") from e
+        jid = await s.store.job_create("try_model", key.name, {"model": req.model})
+
+        async def work():
+            await s.store.job_update(jid, {"status": "running", "progress": 0})
+
+            async def progress(done, total):
+                await s.store.job_update(jid, {"progress": done, "total": total})
+            try:
+                res = await judge.try_model(req.model, progress=progress)
+                await s.store.job_update(jid, {"status": "done", "result": [res], "progress": res["posts"],
+                                               "finished": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            except Exception as e:  # noqa: BLE001
+                await s.store.job_update(jid, {"status": "failed", "error": str(e)[:300]})
+        bg.add_task(work)
+        return {"job_id": jid, "status": "queued", "status_url": f"/v1/jobs/{jid}"}
 
     @r.get("/summary")
     def summary(key=Depends(api_key)):

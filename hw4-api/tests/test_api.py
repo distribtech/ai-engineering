@@ -194,6 +194,16 @@ def test_non_retryable_error_does_not_fall_back():
     assert llm.log == ["primary"]
 
 
+@pytest.mark.parametrize("code", ["401", "402", "403"])
+def test_dead_key_falls_back_and_opens_breaker_at_once(code):
+    """Вичерпаний ліміт ключа (403 Key limit exceeded), невірний ключ, порожній рахунок → запасна модель на GPU."""
+    llm = ScriptedProviders({"primary": code}, breaker_failures=3, breaker_seconds=60)
+    assert asyncio.run(llm.chat([{"role": "user", "content": "x"}])).provider == "fallback"
+    llm.log.clear()
+    asyncio.run(llm.chat([{"role": "user", "content": "x"}]))
+    assert llm.log == ["fallback"]                                     # основну більше не смикаємо
+
+
 def test_llm_faults_flag_switches_to_fallback_in_api(make_client):
     llm = ScriptedProviders({"fallback": "ok"}, faults="primary:503")
     c, s, _ = make_client(llm)
@@ -431,3 +441,52 @@ def test_invented_internal_source_is_replaced_whole():
     assert out == "168 постів. Джерело: [посилання не підтверджено джерелами]." and flags == ["unverified_link"]
     real = "internal://watchlist-regulation-2026-10"
     assert g.check_output(f"Див. {real}.", f"source: {real}", "")[0] == f"Див. {real}."
+
+
+# ---------------------------------------------------------------- локальні моделі з інтерфейсу
+
+class FakeLocal:
+    def __init__(self, llm):
+        self.llm_obj, self.loaded = llm, []
+
+    async def list(self):
+        return {"ollama": True, "gpu": None, "models": [{"id": "local:qwen3:8b", "name": "qwen3:8b", "loaded": "qwen3:8b" in self.loaded}]}
+
+    async def llm(self, choice, tools=False):
+        from radar_api.local import NoTools, UnknownModel
+        if choice == "local:gemma3:4b":
+            raise NoTools("gemma3:4b")
+        if not choice or choice == "auto":
+            return None
+        if choice != "local:qwen3:8b":
+            raise UnknownModel(choice.removeprefix("local:"))
+        return self.llm_obj
+
+    async def load(self, name):
+        self.loaded.append(name)
+
+    async def unload(self, name):
+        self.loaded.remove(name)
+
+
+def test_local_model_choice_answers_with_local_model_and_skips_cache(make_client):
+    c, s, _ = make_client()
+    s.local = FakeLocal(FakeLLM([{"content": "Відповідь локальної моделі."}] * 2, provider="local"))
+    body = c.post("/v1/ask", json={"question": "Що нового?", "model": "local:qwen3:8b"}, headers=H).json()
+    assert body["answer"].startswith("Відповідь локальної") and body["model"] == "qwen3:8b"
+    again = c.post("/v1/ask", json={"question": "Що нового?", "model": "local:qwen3:8b"}, headers=H).json()
+    assert again["cached"] is False                                    # кешуються лише відповіді основної моделі
+    assert c.post("/v1/ask", json={"question": "Що нового?", "model": "local:nope"}, headers=H).status_code == 422
+    assert c.post("/v1/ask", json={"question": "Що нового?", "model": "rm -rf"}, headers=H).status_code == 422
+    r = c.post("/v1/ask", json={"question": "Що нового?", "model": "local:gemma3:4b"}, headers=H)
+    assert r.status_code == 422 and "інструменти" in r.json()["detail"]
+
+
+def test_models_list_and_load_rights(make_client):
+    c, s, _ = make_client()
+    s.local = FakeLocal(None)
+    r = c.get("/v1/models", headers=H).json()
+    assert r["auto"]["id"] == "auto" and r["models"][0]["name"] == "qwen3:8b"
+    assert c.post("/v1/models/load", json={"name": "qwen3:8b"}, headers={"X-API-Key": PUBLIC}).status_code == 403
+    assert c.post("/v1/models/load", json={"name": "qwen3:8b"}, headers=H).json()["models"][0]["loaded"] is True
+    assert c.post("/v1/models/format", json={"name": "qwen3:8b"}, headers=H).status_code == 404

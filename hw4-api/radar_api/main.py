@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
+from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
@@ -20,6 +21,7 @@ from radar_api.agent import RadarAgent
 from radar_api.config import ApiKey, Settings
 from radar_api.hw3 import LIMITS, tools, warm_tool_threads
 from radar_api.llm import FallbackLLM, ProviderDown
+from radar_api.local import LocalModels, NoTools, UnknownModel
 from radar_api.obs import Metrics, ProviderAlert, Trace, TraceSink, instrument_retrieval
 from radar_api.schemas import (ActionResult, AskRequest, AskResponse, DigestRequest, Job, JobAccepted)
 from radar_api.store import Store, cache_key, seconds_to_utc_midnight
@@ -44,6 +46,11 @@ class Services:
     corpus: str
     redis: object = None
     mcp: dict | None = None
+    local: LocalModels | None = None
+
+    def __post_init__(self):
+        if self.local is None:       # метрики викликів локальних моделей — в ті самі лічильники з provider="local"
+            self.local = LocalModels(self.settings, lambda kind, provider, code: self.metrics.llm_calls.labels(provider, kind).inc())
 
 
 def build_services(settings: Settings) -> Services:
@@ -161,10 +168,49 @@ def create_app(services: Services | None = None, warmup: bool = True) -> FastAPI
     async def ui():
         return FileResponse(config.ROOT / "radar_api" / "static" / "index.html")
 
+    # ------------------------------------------------------------ вибір моделі: auto або локальна з Ollama
+    async def pick(req: AskRequest, s: Services, default):
+        try:
+            return await s.local.llm(req.model, tools=True) or default
+        except UnknownModel as e:
+            raise HTTPException(422, f"Модель {e} не встановлена в Ollama") from e
+        except NoTools as e:
+            raise HTTPException(422, f"Модель {e} не вміє викликати інструменти (пошук) — у «Радарі» використовуються лише "
+                                     f"моделі з інструментами (qwen3, gemma4…)") from e
+
+    class ModelAction(BaseModel):
+        name: str = Field(pattern=r"^[\w.\-/]+(:[\w.\-]+)?$", max_length=80)
+
+    @app.get("/v1/models")
+    async def models(key: ApiKey = Depends(api_key), s: Services = Depends(get_services)):
+        """auto (OpenRouter → запасна) і локальні моделі Ollama: розмір, чи завантажена, скільки VRAM; GPU загалом."""
+        out = await s.local.list()
+        st = s.llm.state()
+        auto = {"id": "auto", "name": f"{s.settings.primary_model} → {s.settings.fallback_model}",
+                "available": bool(s.settings.primary_key) or bool(s.settings.fallback_model),
+                "primary_key": bool(s.settings.primary_key),
+                "primary_breaker_open": st.get("primary", {}).get("breaker_open", False)}
+        return {"auto": auto, **out}
+
+    @app.post("/v1/models/{action}")
+    async def model_action(action: str, body: ModelAction, key: ApiKey = Depends(limited), s: Services = Depends(get_services)):
+        """Завантажити модель у GPU (keep_alive 30 хв) або вивантажити. Публічному ключу — ні: це ресурс сервера."""
+        if key.group == "public":
+            raise HTTPException(403, "Публічний ключ не керує моделями")
+        if action not in ("load", "unload"):
+            raise HTTPException(404, "Дія: load або unload")
+        try:
+            await (s.local.load(body.name) if action == "load" else s.local.unload(body.name))
+        except UnknownModel as e:
+            raise HTTPException(422, f"Модель {e} не встановлена в Ollama") from e
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(503, f"Ollama: {type(e).__name__}: {str(e)[:200]}") from e
+        return await s.local.list()
+
     # ------------------------------------------------------------ спільна логіка /ask і /ask/stream
     async def run_ask(req: AskRequest, key: ApiKey, s: Services, llm, endpoint: str, emit=None) -> tuple[dict, Trace]:
         trace = Trace(key.name, endpoint, s.sink)
-        ck = cache_key(req.question, model=s.settings.primary_model, system_version=s.settings.system_version,
+        ck = cache_key(req.question, model=req.model if req.model and req.model != "auto" else s.settings.primary_model, system_version=s.settings.system_version,
                        tools_version=s.settings.tools_version, group=key.group, corpus=s.corpus,
                        memory=s.agent.memory.block(key.name) if s.agent.memory else "")
         if not req.no_cache:
@@ -201,7 +247,9 @@ def create_app(services: Services | None = None, warmup: bool = True) -> FastAPI
                         "pending_actions": [], "guard": []}, trace
             s.metrics.degraded.labels("unavailable").inc()
             trace.finish(degraded="unavailable", question=req.question, error=str(e)[:300])
-            raise HTTPException(503, "Моделі зараз недоступні (основна й запасна). Спробуйте за хвилину.",
+            local = req.model not in (None, "auto")
+            raise HTTPException(503, f"Локальна модель {req.model.removeprefix('local:')} не відповіла: {str(e)[:160]}" if local
+                                else "Моделі зараз недоступні (основна й запасна). Спробуйте за хвилину.",
                                 headers={"Retry-After": "60", "X-Trace-Id": trace.id}) from e
         else:
             spent_box["usd"] = out["usd"]
@@ -220,7 +268,8 @@ def create_app(services: Services | None = None, warmup: bool = True) -> FastAPI
         model = out["providers"][-1] if out["providers"] else None
         result = {"answer": out["answer"], "sources": out.get("sources", []), "trace_id": trace.id, "cached": False,
                   "degraded": "no", "partial": out["partial"], "stop": out["stop"].split(":")[0],
-                  "model": {"primary": s.settings.primary_model, "fallback": s.settings.fallback_model}.get(model, model),
+                  "model": {"primary": s.settings.primary_model, "fallback": s.settings.fallback_model,
+                            "local": (req.model or "").removeprefix("local:")}.get(model, model),
                   "usd": out["usd"], "seconds": out.get("seconds", 0.0), "guard": out["guard"],
                   "pending_actions": out["pending_actions"]}
         if cacheable:
@@ -251,13 +300,14 @@ def create_app(services: Services | None = None, warmup: bool = True) -> FastAPI
     @app.post("/v1/ask", response_model=AskResponse)
     async def ask(req: AskRequest, key: ApiKey = Depends(limited), s: Services = Depends(get_services),
                   llm=Depends(get_llm)):
-        result, trace = await run_ask(req, key, s, llm, "/v1/ask")
+        result, trace = await run_ask(req, key, s, await pick(req, s, llm), "/v1/ask")
         return JSONResponse(AskResponse(**result).model_dump(), headers={"X-Trace-Id": trace.id})
 
     @app.post("/v1/ask/stream")
     async def ask_stream(req: AskRequest, request: Request, key: ApiKey = Depends(limited),
                          s: Services = Depends(get_services), llm=Depends(get_llm)):
         """SSE: meta → token… (tool, step) → done | error. Перший токен — у радар_ttft_seconds."""
+        llm = await pick(req, s, llm)
         queue: asyncio.Queue = asyncio.Queue()
         t0 = time.perf_counter()
         first = {"sent": False}
@@ -284,7 +334,8 @@ def create_app(services: Services | None = None, warmup: bool = True) -> FastAPI
 
         async def events():
             try:
-                yield sse("meta", {"model": s.settings.primary_model})
+                yield sse("meta", {"model": (req.model or "").removeprefix("local:") if req.model not in (None, "auto")
+                                   else s.settings.primary_model})
                 while True:
                     item = await queue.get()
                     if item is None:
