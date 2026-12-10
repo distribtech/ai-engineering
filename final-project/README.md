@@ -128,7 +128,7 @@ make test      # офлайн-тести ДЗ2–ДЗ4 (без ключів і �
 make down
 ```
 
-Вкладки «Дайджест», «Сутності», «Тренди» потребують `make radar` (локально: дані Collector у `tools/tg-collector/output`);
+Вкладки «Дайджест», «Сутності», «Терміни», «Тренди» потребують `make radar` (локально: дані Collector у `tools/tg-collector/output`);
 у Docker-образі їх поки немає — там працюють «Питання» й «Службове».
 Docker-образ без CUDA, тож у ньому reranker рахує на CPU: ~1.5 хв на пошук (на GPU — 0.2 с). Перший `make up`
 триває ~10 хв (моделі ~4 ГБ і індекс), далі ~20 с. Вивід `make demo` з 09.12 — [`demo-output.txt`](demo-output.txt).

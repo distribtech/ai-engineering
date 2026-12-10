@@ -21,13 +21,13 @@ from datetime import datetime
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from radar_api.config import ROOT, Settings
-from radar_api.feed import FEED_FROM, db, history_text
+from radar_api.feed import FEED_FROM, db, history_text, identifiers, requisite_key
 
 JUDGE_VERSION = "judge-v1"
 PROMPT = (ROOT / "prompts" / f"{JUDGE_VERSION}.txt").read_text(encoding="utf-8")
 CATS = {"дрони", "РЕБ/РЕР", "зв'язок", "оптоволокно", "оптика й тепловізори", "транспорт", "медицина", "енергетика",
         "спорядження", "гроші", "інше"}
-KINDS = {"equipment", "unit", "wallet", "card", "org", "direction", "person"}
+KINDS = {"equipment", "unit", "wallet", "card", "org", "direction", "person"}   # + account, callsign — кодом (feed.identifiers)
 TEXT_LIMIT = 1500
 
 
@@ -144,27 +144,53 @@ def entity_key(name: str) -> str:
 LINKISH = re.compile(r"^@|https?://|t\.me/|_bot\b", re.I)
 
 
+def post_entities(row) -> list[tuple[str, str, str]]:
+    """(ключ, назва, тип) сутностей поста, по одній на ключ. Спершу знайдене кодом у тексті (feed.identifiers: акаунти,
+    позивні, картки, гаманці — у всіх ворожих постах), потім вердикт судді без @ніків і посилань. Картку чи гаманець
+    з вердикту зводимо до того самого ключа (requisite_key). row: entities (JSON або None), text, channel."""
+    out, seen = [], set()
+    judged = []
+    for e in json.loads(row["entities"] or "[]"):
+        name = (e.get("name") or "").strip()
+        if e.get("kind") in ("wallet", "card"):
+            rk = requisite_key(name, e["kind"])
+            if rk or not name.startswith("@"):                 # «@бот» з типом «картка» — це акаунт, його бере код
+                judged.append({**e, "key": rk or entity_key(name)})
+        elif not LINKISH.search(name):
+            judged.append(e)
+    for e in identifiers(row["text"], row["channel"]) + judged:
+        name = (e.get("name") or "").strip()
+        k = e.get("key") or entity_key(name)
+        if len(k) >= 3 and k not in seen:
+            seen.add(k)
+            out.append((k, name, e.get("kind") or "other"))
+    return out
+
+
 def novelty(history: str | None = None) -> dict:
     """Перша поява кожної сутності у вікні та чи траплялась вона в історії ворожих каналів до вікна.
     Ключ — нормалізована назва; порівняння з історією — за ключем як підрядком (короткі ключі < 4 символів —
     неінформативні, їх вважаємо «старими»)."""
     c = db()
     first, mentions, chans, names, kinds = {}, Counter(), defaultdict(set), {}, {}
-    for r in c.execute("SELECT j.url, j.entities, p.date, p.channel FROM judged j JOIN posts p USING(url) ORDER BY p.date"):
-        for e in json.loads(r["entities"] or "[]"):
-            k = entity_key(e["name"])
-            if len(k) < 3 or (e.get("kind") not in ("wallet", "card") and LINKISH.search(e["name"])):
-                continue            # @канал, бот чи посилання — це джерело/контакт, а не «нова техніка чи підрозділ»
+    for r in c.execute("SELECT p.url, j.entities, p.date, p.channel, p.text FROM posts p LEFT JOIN judged j USING(url) "
+                       "WHERE p.side='hostile' ORDER BY p.date"):
+        for k, name, kind in post_entities(r):
             mentions[k] += 1
             chans[k].add(r["channel"])
-            names.setdefault(k, e["name"])
-            kinds.setdefault(k, e["kind"])
+            names.setdefault(k, name)
+            kinds.setdefault(k, kind)
             first.setdefault(k, (r["date"], r["url"]))
     history = history if history is not None else history_text(FEED_FROM)
     c.execute("DELETE FROM entities")
     rows = []
+    exact = {"account", "card", "wallet"}
+    hist_ids = {i["key"] for i in identifiers(history)} if any(kinds[k] in exact for k in first) else set()
     for k, (d, url) in first.items():
-        seen = 1 if len(k) < 4 or k in history else 0
+        if kinds[k] in exact:                                  # нік і реквізит — точний збіг з нормалізованим ключем
+            seen = int(k in hist_ids)
+        else:
+            seen = 1 if len(k) < 4 or k in history else 0
         rows.append((k, names[k], kinds[k], d, url, mentions[k], json.dumps(sorted(chans[k])), seen))
     c.executemany("INSERT INTO entities VALUES (?,?,?,?,?,?,?,?)", rows)
     c.commit()

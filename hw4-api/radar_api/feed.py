@@ -48,6 +48,82 @@ def is_fundraising(text: str) -> bool:
     return bool(_FUND.search(text or ""))
 
 
+# Ідентифікатори людей і акаунтів у ворожих постах — регулярками, без LLM: суддя бачить лише пости-кандидати й до
+# 6 сутностей, а нікнейм бота чи позивний важливо не пропустити. Лише для ворожої сторони (дружні не скануються).
+_ACCOUNT = re.compile(r"(?<![\w.@/])@([A-Za-z][A-Za-z0-9_]{3,31})\b"
+                      r"|(?<![\w.])(?:https?://)?t\.me/(?!s/|c/|\+|joinchat|addlist|share|iv\b|proxy)([A-Za-z][A-Za-z0-9_]{3,31})\b")
+_CALLSIGN = re.compile(r"\b(?:позывн|позивн)\w*\s*[:\-–—]?\s*[«\"“']?([A-ZА-ЯЁІЇЄҐ][\w\-]{1,20}(?:\s[A-ZА-ЯЁІЇЄҐ][\w\-]{1,20})?)[»\"”']?")
+
+
+def identifiers(text: str, channel: str = "") -> list[dict]:
+    """[{name, kind, key}]: kind `account` (@нік, t.me/нік; власний канал поста не рахується) або `callsign`."""
+    out, seen = [], {channel.lower()}
+    for a, b in _ACCOUNT.findall(text or ""):
+        h = a or b
+        if h.lower() not in seen:
+            seen.add(h.lower())
+            out.append({"name": "@" + h, "kind": "account", "key": "@" + h.lower()})
+    for cs in _CALLSIGN.findall(text or ""):
+        k = re.sub(r"[^0-9a-zа-яіїєґё]+", " ", cs.lower()).strip()
+        if k and k not in seen:
+            seen.add(k)
+            out.append({"name": cs, "kind": "callsign", "key": k})
+    return out + requisites(text)
+
+
+# Реквізити ворожих зборів: картка — 16–19 цифр з правильною контрольною сумою (Луна), телефон — лише поруч зі словами
+# про переказ (інакше це контакт), криптогаманці й платіжні посилання. Ключ нормалізований: той самий номер у різному
+# записі («2202 2062…», «2202-2062…») — одна сутність, і так само для картки з вердикту судді (requisite_key).
+_CARD = re.compile(r"(?<![\d+])(?:\d[ \-]?){15,18}\d(?!\d)")
+_PHONE = re.compile(r"(?<!\d)(?:\+7|8)[\s\-(]*9\d{2}[\s\-)]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}(?!\d)")
+_PAY_CONTEXT = re.compile(r"сбп|по номеру|перевод|переказ|сбер|т-?банк|тинькоф|озон|альфа|втб|райф|мтс|юмани|юmoney|реквизит", re.I)
+_CRYPTO = re.compile(r"(?<!\w)(T[1-9A-HJ-NP-Za-km-z]{33}|0x[0-9a-fA-F]{40}|bc1[02-9ac-hj-np-z]{25,59}|(?:EQ|UQ)[A-Za-z0-9_\-]{46})(?!\w)", re.I)
+_PAYLINK = re.compile(r"(?:https?://)?((?:pay\.cloudtips\.ru/p|messenger\.online\.sberbank\.ru/sl|(?:www\.)?tbank\.ru/cf|"
+                      r"(?:www\.)?tinkoff\.ru/cf|yoomoney\.ru/(?:to|fundraise)|boosty\.to|donationalerts\.com/r)/[\w\-]+)", re.I)
+
+
+def luhn(digits: str) -> bool:
+    s = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch) * (2 if i % 2 else 1)
+        s += d - 9 if d > 9 else d
+    return s % 10 == 0
+
+
+def requisite_key(name: str, kind: str) -> str | None:
+    """Нормалізований ключ картки, телефону, гаманця чи посилання; None — не схоже на реквізит."""
+    digits = re.sub(r"\D", "", name)
+    if kind == "card" and 16 <= len(digits) <= 19:
+        return digits
+    if re.fullmatch(r"\+?[78]?9\d{9}", re.sub(r"[\s\-()]", "", name)):
+        return "+7" + digits[-10:]
+    if _CRYPTO.fullmatch(name.strip()):
+        return name.strip().lower()
+    m = _PAYLINK.search(name)
+    return m.group(1).lower() if m else None
+
+
+def requisites(text: str) -> list[dict]:
+    out, seen = [], set()
+    def add(name, kind, key):
+        if key and key not in seen:
+            seen.add(key)
+            out.append({"name": name, "kind": kind, "key": key})
+    for m in _CARD.finditer(text or ""):
+        d = re.sub(r"\D", "", m.group(0))
+        if 16 <= len(d) <= 19 and d[0] in "2456" and luhn(d):
+            add(" ".join(d[i:i + 4] for i in range(0, len(d), 4)), "card", d)
+    if _PAY_CONTEXT.search(text or ""):
+        for m in _PHONE.finditer(text):
+            d = re.sub(r"\D", "", m.group(0))[-10:]
+            add("+7" + d, "wallet", "+7" + d)
+    for m in _CRYPTO.finditer(text or ""):
+        add(m.group(1), "wallet", m.group(1).lower())
+    for m in _PAYLINK.finditer(text or ""):
+        add(m.group(1), "wallet", m.group(1).lower())
+    return out
+
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (username TEXT PRIMARY KEY, title TEXT, side TEXT, folder TEXT, subscribers TEXT);
 CREATE TABLE IF NOT EXISTS posts (

@@ -134,17 +134,47 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         c = feed.db()
         sql, args = "SELECT * FROM entities WHERE 1=1", []
         if q:
-            sql += " AND key LIKE ?"
-            args.append(f"%{judge.entity_key(q)}%")
+            sql += " AND (key LIKE ? OR name LIKE ?)"
+            args += [f"%{judge.entity_key(q)}%", f"%{q.strip()}%"]
         if only_new:
             sql += " AND seen_before_window=0"
         if kind:
-            sql += " AND kind=?"
-            args.append(kind)
+            sql += f" AND kind IN ({','.join('?' * len(kind.split(',')))})"
+            args += kind.split(",")
         sql += " ORDER BY mentions DESC, first_seen DESC LIMIT ?"
         args.append(limit)
         return [{**dict(x), "channels": json.loads(x["channels"]), "new": not x["seen_before_window"]}
                 for x in c.execute(sql, args).fetchall()]
+
+    @r.get("/terms")
+    def terms(d_from: str | None = Query(None, alias="from", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+              d_to: str | None = Query(None, alias="to", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+              kind: str | None = Query(None, pattern=r"^[a-z,]{2,60}$"), limit: int = Query(80, ge=5, le=300),
+              exclude: str = Query("", pattern=r"^[a-z,]{0,80}$"),
+              key=Depends(api_key)):
+        """Частота сутностей за період у ворожих постах (вердикти судді + акаунти й позивні кодом): гістограма, круги, хмара."""
+        c = feed.db()
+        d_from, d_to = d_from or feed.FEED_FROM, d_to or "2999-12-31"
+        rows = c.execute("SELECT j.entities, p.channel, p.text FROM posts p LEFT JOIN judged j ON p.url = j.url "
+                         "WHERE p.side='hostile' AND p.date >= ? AND p.date < date(?, '+1 day')", (d_from, d_to)).fetchall()
+        count, chans, names, kinds = Counter(), defaultdict(set), defaultdict(Counter), defaultdict(Counter)
+        for x in rows:
+            for k, name, kd in judge.post_entities(x):
+                count[k] += 1
+                chans[k].add(x["channel"])
+                names[k][name] += 1
+                kinds[k][kd] += 1
+        top_kind = {k: kinds[k].most_common(1)[0][0] for k in count}
+        by_kind = Counter()
+        for k, n in count.items():
+            by_kind[top_kind[k]] += n
+        new = _new_keys(c)
+        items = [{"key": k, "name": names[k].most_common(1)[0][0], "kind": top_kind[k], "count": n,
+                  "channels": len(chans[k]), "new": k in new}
+                 for k, n in count.most_common()
+                 if (not kind or top_kind[k] in kind.split(",")) and top_kind[k] not in exclude.split(",")][:limit]
+        return {"from": d_from, "to": None if d_to == "2999-12-31" else d_to, "posts": len(rows),
+                "judged": sum(1 for x in rows if x["entities"] is not None), "distinct": len(count), "by_kind": dict(by_kind.most_common()), "items": items}
 
     @r.get("/entities/{ekey}")
     def entity(ekey: str, key=Depends(api_key)):
@@ -153,18 +183,18 @@ def make_router(api_key, limited, get_services, get_llm) -> APIRouter:
         if not e:
             raise HTTPException(404, "Сутність не знайдено")
         mentions, related = [], Counter()
+        needle = e["name"].lstrip("@")[:40]                   # нік шукаємо і як «@нік», і як «t.me/нік»
         for x in c.execute("SELECT p.url, p.channel, p.date, p.text, j.importance, j.category, j.why, j.entities "
-                           "FROM judged j JOIN posts p USING(url) WHERE j.entities LIKE ? ORDER BY p.date",
-                           (f"%{e['name'][:40]}%",)).fetchall():
-            ents = json.loads(x["entities"])
-            keys = [judge.entity_key(y["name"]) for y in ents]
-            if ekey not in keys:
+                           "FROM posts p LEFT JOIN judged j USING(url) WHERE p.side='hostile' AND (j.entities LIKE ? OR p.text LIKE ?) "
+                           "ORDER BY p.date", (f"%{needle}%", f"%{needle}%")).fetchall():
+            ents = judge.post_entities(x)
+            if ekey not in [k for k, _, _ in ents]:
                 continue
             mentions.append({"url": x["url"], "channel": x["channel"], "date": x["date"][:10], "importance": x["importance"],
-                             "category": x["category"], "why": x["why"], "excerpt": x["text"][:EXCERPT]})
-            for y, k in zip(ents, keys):
+                             "category": x["category"], "why": x["why"] or "", "excerpt": x["text"][:EXCERPT]})
+            for k, name, kd in ents:
                 if k != ekey:
-                    related[(k, y["name"], y["kind"])] += 1
+                    related[(k, name, kd)] += 1
         months = Counter(m["date"][:7] for m in mentions)
         return {**dict(e), "mention_count": e["mentions"], "channels": json.loads(e["channels"]), "new": not e["seen_before_window"],
                 "timeline": dict(sorted(months.items())), "mentions": mentions[-50:],

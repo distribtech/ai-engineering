@@ -80,6 +80,11 @@ svg text { fill: var(--muted); font-size: 11px; font-family: inherit }
 .scale button { min-width: 44px }
 .scale button.on { background: var(--accent); color: #fff }
 .err { color: var(--critical) }
+.seg { display: inline-flex } .seg .btn { border-radius: 0; margin-left: -1px } .seg .btn:first-child { border-radius: 8px 0 0 8px }
+.seg .btn:last-child { border-radius: 0 8px 8px 0 } .seg .btn.on { background: var(--chip); font-weight: 600 }
+#mChart svg { display: block; width: 100% } #mChart .hit { cursor: pointer }
+#mChart .hit:hover circle, #mChart .hit:hover rect.bar { stroke: var(--ink); stroke-width: 1.5 }
+#mChart .hit:hover text.word { text-decoration: underline }
 pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12.5px }
 </style>
 </head>
@@ -90,6 +95,7 @@ pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto
     <button data-t="digest" class="on">Дайджест</button>
     <button data-t="ask">Питання</button>
     <button data-t="entities">Сутності</button>
+    <button data-t="terms">Терміни</button>
     <button data-t="trends">Тренди</button>
     <button data-t="channels">Канали</button>
     <button data-t="labels">Розмітка</button>
@@ -141,10 +147,11 @@ pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto
 <!-- ======================= СУТНОСТІ ======================= -->
 <section id="entities">
   <div class="row">
-    <input id="eQ" placeholder="Пошук: Mavic, SpeedyBee, Starlink, 53 обРЭБ…" size="34">
+    <input id="eQ" placeholder="Пошук: Mavic, Starlink, Латыш, @gagaring_bot…" size="34">
     <select id="eKind"><option value="">усі типи</option><option value="equipment">техніка</option><option value="unit">підрозділи</option>
       <option value="org">організації</option><option value="wallet">гаманці</option><option value="card">картки</option>
-      <option value="direction">напрямки</option><option value="person">люди</option></select>
+      <option value="direction">напрямки</option><option value="person">люди</option>
+      <option value="account">акаунти (@нік)</option><option value="callsign">позивні</option></select>
     <label class="small muted"><input type="checkbox" id="eNew"> лише нові (не траплялись до 01.08.2026)</label>
     <button class="btn" id="eGo">Шукати</button>
   </div>
@@ -152,6 +159,29 @@ pre { background: var(--chip); padding: 10px; border-radius: 8px; overflow: auto
     <div id="eList" style="min-width: 0; overflow-x: auto"></div>
     <div id="eCard" class="card" style="position: sticky; top: 12px"><span class="muted">Виберіть сутність, щоб побачити картку: перша поява, канали, таймлайн, пов'язане.</span></div>
   </div>
+</section>
+
+<!-- ======================= ТЕРМІНИ ======================= -->
+<section id="terms">
+  <div class="row">
+    <select id="mPeriod">
+      <option value="all">Увесь період</option><option value="2026-11">Листопад 2026</option><option value="2026-10">Жовтень 2026</option>
+      <option value="2026-09">Вересень 2026</option><option value="2026-08">Серпень 2026</option>
+    </select>
+    <select id="mKind"><option value="">усі типи</option><option value="card,wallet">реквізити: картки й гаманці</option><option value="equipment">техніка</option><option value="unit">підрозділи</option>
+      <option value="org">організації</option><option value="direction">напрямки</option><option value="person">люди</option>
+      <option value="account">акаунти (@нік)</option><option value="callsign">позивні</option>
+      <option value="person,callsign,account">люди, позивні й акаунти</option>
+      <option value="card">картки</option><option value="wallet">гаманці (телефон СБП, крипта, посилання)</option>
+      <option value="-card,wallet">усі, крім реквізитів</option></select>
+    <span class="seg" id="mView"><button class="btn on" data-v="bars">Гістограма</button><button class="btn" data-v="bubbles">Круги</button><button class="btn" data-v="cloud">Хмара</button><button class="btn" data-v="table">Таблиця</button></span>
+    <span class="small muted" id="mInfo"></span>
+  </div>
+  <div class="legend" style="flex-wrap:wrap"><span style="--c:var(--s1)">★ нова (до 01.08.2026 не траплялась)</span>
+    <span style="--c:var(--axis)">траплялась раніше</span>
+    <span class="muted">розмір — у скількох ворожих постах є сутність · клік — її картка</span></div>
+  <div class="panel" id="mChart" style="padding:12px"></div>
+  <div id="mKinds" class="small muted" style="margin-top:8px"></div>
 </section>
 
 <!-- ======================= ТРЕНДИ ======================= -->
@@ -311,7 +341,8 @@ $("#qGo").onclick = async () => {
 };
 
 // ---------------- СУТНОСТІ
-const KIND = {equipment: "техніка", unit: "підрозділ", org: "організація", wallet: "гаманець", card: "картка", direction: "напрямок", person: "людина"};
+const KIND = {equipment: "техніка", unit: "підрозділ", org: "організація", wallet: "гаманець", card: "картка", direction: "напрямок", person: "людина",
+  account: "акаунт", callsign: "позивний"};
 loaders.entities = async () => {
   const qs = new URLSearchParams({q: $("#eQ").value, only_new: $("#eNew").checked, limit: 80}); if ($("#eKind").value) qs.set("kind", $("#eKind").value);
   try {
@@ -334,8 +365,8 @@ async function openEntity(key) {
       <h4 style="margin:14px 0 4px">Згадки по місяцях</h4><div id="eChart"></div>
       ${e.related.length ? `<h4 style="margin:10px 0 4px">Згадується разом з</h4>${e.related.map(r => `<button class="chip" onclick="openEntity('${esc(r.key)}')">${esc(r.name)} · ${r.together}</button>`).join("")}` : ""}
       <h4 style="margin:14px 0 4px">Пости</h4>
-      ${e.mentions.slice().reverse().map(m => `<div class="card" onclick="this.classList.toggle('open')"><div class="meta"><span>${m.date}</span><span>@${esc(m.channel)}</span><span>важливість ${m.importance}</span>
-        <a href="${esc(m.url)}" target="_blank" onclick="event.stopPropagation()">пост</a></div><div>${esc(m.why)}</div><div class="excerpt">${esc(m.excerpt)}…</div></div>`).join("")}`;
+      ${e.mentions.slice().reverse().map(m => `<div class="card" onclick="this.classList.toggle('open')"><div class="meta"><span>${m.date}</span><span>@${esc(m.channel)}</span><span>${m.importance == null ? "суддя не оцінював" : "важливість " + m.importance}</span>
+        <a href="${esc(m.url)}" target="_blank" onclick="event.stopPropagation()">пост</a></div><div>${esc(m.why || m.excerpt.slice(0, 160) + "…")}</div><div class="excerpt">${esc(m.excerpt)}…</div></div>`).join("")}`;
     barChart($("#eChart"), Object.entries(e.timeline), "згадок");
   } catch (err) { fail(c, err); }
 }
@@ -388,6 +419,104 @@ function linePanel(cat, weeks, a, b) {      // дві серії, одна ві�
 }
 
 // ---------------- ТРЕНДИ
+// ---------------- ТЕРМІНИ: гістограма, круги (площа ∝ згадкам), хмара (кегль ∝ згадкам)
+let termsData = null;
+const termTip = t => `<b>${t.new ? "★ " : ""}${esc(t.name)}</b><br>${KIND[t.kind] || t.kind} · ${t.count} постів · ${t.channels} каналів${t.new ? "<br>нова сутність" : ""}`;
+function bindTerms(el, items) {
+  el.querySelectorAll(".hit").forEach(g => { const t = items[+g.dataset.i];
+    g.onmousemove = e => showTip(e, termTip(t)); g.onmouseleave = hideTip; g.onclick = () => { hideTip(); openEntity(t.key); }; });
+}
+// спіраль Архімеда від центру: найбільші елементи — найближче до центру, без перекриттів
+function spiralPlace(items, W, H, size, collide) {
+  const placed = [], skipped = [];
+  for (const it of items) {
+    const [w, h] = size(it); let ok = false;
+    for (let a = 0; a < 600; a += 0.12) {
+      const r = 3.2 * a, x = W / 2 + r * Math.cos(a) * (W / H) ** 0.5 - w / 2, y = H / 2 + r * Math.sin(a) / (W / H) ** 0.5 - h / 2;
+      if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) continue;
+      const box = {it, x, y, w, h};
+      if (!placed.some(p => collide(box, p))) { placed.push(box); ok = true; break; }
+    }
+    if (!ok) skipped.push(it);
+  }
+  return [placed, skipped];
+}
+const measure = (() => { const c = document.createElement("canvas").getContext("2d");
+  return (text, px, weight) => { c.font = `${weight} ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`; return c.measureText(text).width; }; })();
+function termsBars(el, items) {
+  const top = items.slice(0, 40), W = el.clientWidth - 24, L = Math.min(260, W * 0.36), R = 44, row = 22, T = 18;
+  const H = T + top.length * row + 4, max = niceMax(top[0].count), x = v => (W - L - R) * v / max;
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+  for (let g = 0; g <= 4; g++) { const gx = L + x(max * g / 4);
+    s += `<line x1="${gx}" x2="${gx}" y1="${T - 4}" y2="${H}" stroke="var(--grid)"/><text x="${gx}" y="${T - 7}" text-anchor="middle">${max * g / 4}</text>`; }
+  top.forEach((t, i) => { const y = T + i * row, bw = Math.max(2, x(t.count));
+    let name = (t.new ? "★ " : "") + t.name; while (measure(name, 12.5, 400) > L - 12 && name.length > 4) name = name.slice(0, -2) + "…";
+    s += `<g class="hit" data-i="${i}"><rect x="0" y="${y}" width="${W}" height="${row}" fill="transparent"/>
+      <text x="${L - 8}" y="${y + 15}" text-anchor="end" style="fill:var(--ink);font-size:12.5px">${esc(name)}</text>
+      <path class="bar" d="M${L},${y + 5}h${bw - 4}a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-${bw - 4}z" fill="${t.new ? "var(--s1)" : "var(--axis)"}"/>
+      <text x="${L + bw + 6}" y="${y + 15}" style="fill:var(--ink2);font-size:12px">${t.count}</text></g>`; });
+  el.innerHTML = s + "</svg>"; bindTerms(el, top);
+  return items.length - top.length;
+}
+function termsBubbles(el, items) {
+  const W = el.clientWidth - 24, H = Math.max(460, Math.min(680, W * 0.62)), max = items[0].count;
+  const area = W * H * 0.5 / items.reduce((a, t) => a + t.count, 0);           // загальна площа кругів ≈ половина полотна
+  const rad = t => Math.max(3, Math.min(H / 4.5, Math.sqrt(area * t.count / Math.PI)));
+  const [placed, skipped] = spiralPlace(items, W, H, t => [2 * rad(t), 2 * rad(t)], (a, b) => {
+    const dx = a.x + a.w / 2 - b.x - b.w / 2, dy = a.y + a.h / 2 - b.y - b.h / 2; return Math.hypot(dx, dy) < a.w / 2 + b.w / 2 + 2; });
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+  placed.forEach(p => { const t = p.it, r = p.w / 2, cx = p.x + r, cy = p.y + r, i = items.indexOf(t);
+    let label = "", fs = Math.max(10, Math.min(18, r / 3.2));
+    if (r > 20) { let n = t.name; while (measure(n, fs, 500) > 1.7 * r && n.length > 3) n = n.slice(0, -2) + "…";
+      label = `<text x="${cx}" y="${cy + (r > 32 ? -1 : fs / 3)}" text-anchor="middle" style="fill:var(--ink);font-size:${fs}px;font-weight:500">${esc(n)}</text>` +
+        (r > 32 ? `<text x="${cx}" y="${cy + fs}" text-anchor="middle" style="fill:var(--ink2);font-size:${Math.max(10, fs - 3)}px">${t.count}</text>` : ""); }
+    s += `<g class="hit" data-i="${i}"><circle cx="${cx}" cy="${cy}" r="${r}" stroke="var(--surface)" stroke-width="2"
+      fill="${t.new ? "color-mix(in srgb, var(--s1) 55%, var(--surface))" : "color-mix(in srgb, var(--axis) 70%, var(--surface))"}"/>${label}</g>`; });
+  el.innerHTML = s + "</svg>"; bindTerms(el, items);
+  return skipped.length;
+}
+function termsCloud(el, items) {
+  const W = el.clientWidth - 24, H = Math.max(420, Math.min(600, W * 0.55)), max = items[0].count, min = items[items.length - 1].count;
+  const px = t => 12 + 44 * Math.sqrt((t.count - min) / Math.max(1, max - min));     // площа слова ∝ згадкам, а не кегль
+  const word = t => (t.new ? "★ " : "") + t.name;
+  const [placed, skipped] = spiralPlace(items, W, H, t => [measure(word(t), px(t), t.count > max / 4 ? 650 : 450) + 4, px(t) * 1.05],
+    (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+  placed.forEach(p => { const t = p.it, i = items.indexOf(t), f = px(t);
+    s += `<g class="hit" data-i="${i}"><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="transparent"/>
+      <text class="word" x="${p.x + 2}" y="${p.y + f * 0.82}" style="font-size:${f}px;font-weight:${t.count > max / 4 ? 650 : 450};fill:${t.new ? "var(--s1)" : "var(--ink2)"}">${esc(word(t))}</text></g>`; });
+  el.innerHTML = s + "</svg>"; bindTerms(el, items);
+  return skipped.length;
+}
+function termsTable(el, items) {
+  el.innerHTML = `<table><tr><th>Сутність</th><th>тип</th><th class="num">постів</th><th class="num">каналів</th></tr>` +
+    items.map(t => `<tr style="cursor:pointer" onclick="openEntity('${esc(t.key)}')"><td>${t.new ? "★ " : ""}${esc(t.name)}</td>
+      <td class="muted">${KIND[t.kind] || t.kind}</td><td class="num">${t.count}</td><td class="num">${t.channels}</td></tr>`).join("") + "</table>";
+  return 0;
+}
+function renderTerms() {
+  const el = $("#mChart"), d = termsData; if (!d) return;
+  if (!d.items.length) { el.innerHTML = '<p class="muted">За цей період сутностей немає.</p>'; return; }
+  const v = $("#mView .on").dataset.v;
+  const hidden = ({bars: termsBars, bubbles: termsBubbles, cloud: termsCloud, table: termsTable})[v](el, d.items);
+  $("#mInfo").textContent = `${d.posts} ворожих постів (суддя оцінив ${d.judged}; акаунти й позивні — з усіх) · ${d.distinct} різних сутностей · показано ${d.items.length - hidden}` +
+    (hidden ? (v === "bars" ? " (топ-40; решта — у «Таблиці»)" : ` (${hidden} найменших не вмістились — див. «Таблиця»)`) : "");
+}
+loaders.terms = async () => {
+  const qs = new URLSearchParams({limit: 120}), [f, t] = period($("#mPeriod").value);
+  if ($("#mPeriod").value !== "all") { qs.set("from", f); qs.set("to", t); }
+  const kv = $("#mKind").value; if (kv.startsWith("-")) qs.set("exclude", kv.slice(1)); else if (kv) qs.set("kind", kv);
+  try {
+    termsData = await api("/v1/radar/terms?" + qs);
+    const tot = Object.values(termsData.by_kind).reduce((a, b) => a + b, 0) || 1;
+    $("#mKinds").textContent = "Згадки за типом: " + Object.entries(termsData.by_kind).map(([k, n]) => `${KIND[k] || k} ${Math.round(100 * n / tot)} %`).join(" · ");
+    renderTerms();
+  } catch (e) { fail($("#mChart"), e); }
+};
+$("#mPeriod").onchange = loaders.terms; $("#mKind").onchange = loaders.terms;
+$$("#mView .btn").forEach(b => b.onclick = () => { $$("#mView .btn").forEach(x => x.classList.toggle("on", x === b)); renderTerms(); });
+addEventListener("resize", () => { if ($("#terms").classList.contains("on")) renderTerms(); });
+
 loaders.trends = async () => {
   try {
     const t = await api("/v1/radar/trends?weeks=14");
@@ -550,7 +679,8 @@ $("#oTraceGo").onclick = async () => {
 // старт
 refreshModels();
 const start = decodeURIComponent(location.hash.slice(1));
-if (start.startsWith("entity=")) { $("[data-t=entities]").click(); openEntity(start.slice(7)); }
+if (start.startsWith("terms=")) { $$("#mView .btn").forEach(x => x.classList.toggle("on", x.dataset.v === start.slice(6))); $("[data-t=terms]").click(); }
+else if (start.startsWith("entity=")) { $("[data-t=entities]").click(); openEntity(start.slice(7)); }
 else if (start && $(`[data-t=${start}]`)) $(`[data-t=${start}]`).click(); else loaders.digest();
 </script>
 </body>

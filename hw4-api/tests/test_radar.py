@@ -101,3 +101,58 @@ def test_try_model_job_reports_status(make_client, radar_db, monkeypatch):
     st = c.get(j["status_url"], headers=H)
     assert st.status_code == 200 and st.json()["status"] == "done" and st.json()["result"][0]["model"] == "qwen3:8b"
     assert c.post("/v1/radar/calibration/models", json={"model": "local:x"}, headers={"X-API-Key": PUBLIC}).status_code == 403
+
+
+def test_terms_counts_entities_in_period(make_client, radar_db):
+    c, _, _ = make_client()
+    d = c.get("/v1/radar/terms", params={"from": "2026-10-27", "to": "2026-10-28"}, headers=H).json()
+    names = {t["name"]: t for t in d["items"]}
+    assert set(names) == {"DJI Mavic 3T", "Зонт-7"}                 # @бот не термін; пост 29.10 поза періодом
+    assert names["Зонт-7"]["new"] and not names["DJI Mavic 3T"]["new"] and names["Зонт-7"]["count"] == 1
+    assert d["by_kind"] == {"equipment": 2}
+    assert c.get("/v1/radar/terms", params={"kind": "org"}, headers=H).json()["items"] == []
+    assert c.get("/v1/radar/terms", headers=H).json()["posts"] == 3                # без дат — увесь період
+    assert c.get("/v1/radar/terms", params={"from": "bad"}, headers=H).status_code == 422
+    assert c.get("/v1/radar/terms", params={"exclude": "card,equipment"}, headers=H).json()["items"] == []
+
+
+def test_identifiers_accounts_and_callsigns():
+    t = "Пишите @Sbor_Bot или t.me/drone_fund, передали бойцу с позывным «Турок». Канал @enemy, почта a@mail.ru, t.me/s/x"
+    ids = feed.identifiers(t, channel="enemy")
+    assert [(i["name"], i["kind"]) for i in ids] == [("@Sbor_Bot", "account"), ("@drone_fund", "account"), ("Турок", "callsign")]
+    assert ids[0]["key"] == "@sbor_bot"                              # свій канал (@enemy), e-mail і t.me/s/ — не акаунти
+
+
+def test_accounts_and_callsigns_become_entities(make_client, radar_db):
+    text = "Сбор на дроны для бойца с позывным «Турок», пишите @sbor_turok_bot. " * 3
+    radar_db.execute(feed.INSERT, ("https://t.me/enemy/4", "enemy", "hostile", 4, "2026-10-29 12:00:00", text, "1", None,
+                                   len(text), "[]", 1, "test", "2026-10-29"))       # пост без вердикту судді
+    radar_db.commit()
+    judge.novelty(history=radar.history() + "\n@old_bot")
+    rows = {r["key"]: dict(r) for r in radar_db.execute("SELECT * FROM entities")}
+    assert rows["@sbor_turok_bot"]["kind"] == "account" and rows["@sbor_turok_bot"]["seen_before_window"] == 0
+    assert rows["турок"]["kind"] == "callsign"
+    c, _, _ = make_client()
+    d = c.get("/v1/radar/terms", params={"kind": "account,callsign"}, headers=H).json()
+    assert {t["name"] for t in d["items"]} == {"@sbor_turok_bot", "Турок"} and d["judged"] == 3
+    card = c.get("/v1/radar/entities/@sbor_turok_bot", headers=H).json()
+    assert card["mentions"][0]["url"] == "https://t.me/enemy/4" and card["related"][0]["name"] == "Турок"
+    assert c.get("/v1/radar/entities", params={"q": "@sbor_turok_bot"}, headers=H).json()[0]["kind"] == "account"
+    assert "ours" not in json.dumps(d)                                # дружні пости не скануються
+
+
+def test_requisites_cards_phones_wallets():
+    t = ("Карта Сбер 4111 1111 1111 1111, СБП по номеру +7 (916) 123-45-67. Не карта: 4111 1111 1111 1112. "
+         "USDT TRC20: TXhT3yGr5Bk9wmVnAcsGdnKqAQzm6fGmS1, донат https://pay.cloudtips.ru/p/5dc610db")
+    got = {(r["kind"], r["key"]) for r in feed.requisites(t)}
+    assert got == {("card", "4111111111111111"), ("wallet", "+79161234567"),
+                   ("wallet", "txht3ygr5bk9wmvnacsgdnkqaqzm6fgms1"), ("wallet", "pay.cloudtips.ru/p/5dc610db")}
+    assert feed.requisites("Вопросы — звоните +7 916 123-45-67") == []         # телефон без слів про переказ — контакт
+    # картка з вердикту судді в іншому записі — та сама сутність, що й знайдена кодом
+    row = {"entities": json.dumps([{"name": "4111-1111-1111-1111", "kind": "card"}]), "text": t, "channel": "x"}
+    assert [k for k, _, kd in judge.post_entities(row) if kd == "card"] == ["4111111111111111"]
+
+
+def test_judge_mislabelled_bot_as_card_is_an_account():
+    row = {"entities": json.dumps([{"name": "@pay_bot", "kind": "card"}]), "text": "Оплата через @pay_bot", "channel": "x"}
+    assert judge.post_entities(row) == [("@pay_bot", "@pay_bot", "account")]
