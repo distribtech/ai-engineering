@@ -7,7 +7,7 @@ install:
 	uv sync --group dev
 
 redis:
-	docker start radar-redis 2>/dev/null || docker run -d --name radar-redis -p 6390:6379 redis:7-alpine
+	docker start radar-redis 2>/dev/null || docker run -d --name radar-redis -p 6390:6379 -v $(CURDIR)/../.data/redis:/data redis:7-alpine
 
 test:
 	uv run pytest -q

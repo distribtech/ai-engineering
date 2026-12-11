@@ -26,3 +26,6 @@ desktop.ini
 .DS_Store
 
 tools/robotdreams-video-extension
+
+# Дані локальних сервісів (pgvector ДЗ2, Redis радару) — див. START.md
+.data/

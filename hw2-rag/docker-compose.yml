@@ -10,10 +10,8 @@ services:
     ports:
       - "5445:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - ../.data/pgdata:/var/lib/postgresql/data   # дані в репо, але не в git (.gitignore)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rag -d tgrag"]
       interval: 2s
       retries: 30
-volumes:
-  pgdata:

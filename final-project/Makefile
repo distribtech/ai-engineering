@@ -5,13 +5,17 @@
 #   make demo    сценарій пітчу проти запущеного API
 #   make test    офлайн-тести всіх модулів (ДЗ2–ДЗ4), без ключів і мережі
 #   make check   документи: посилання, функції з PIPELINE.md є в коді, конфіг Collector (те саме робить CI)
+#   make stop    зупинити контейнери pgvector і Redis (дані лишаються в ../.data/), див. START.md
 #   make eval    evals на справжній моделі: задачі агента + атаки (потрібен індекс ДЗ2 на 5445 і ключ)
-.PHONY: serve up down demo test check eval radar
+.PHONY: serve stop up down demo test check eval radar
 
 serve:
 	$(MAKE) -C ../hw2-rag db
 	$(MAKE) -C ../hw4-api serve
 
+
+stop:
+	docker stop tgrag-db-1 radar-redis
 
 up:
 	docker compose -f ../hw4-api/compose.yaml up --build -d --wait

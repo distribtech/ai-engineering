@@ -123,7 +123,7 @@ flowchart LR
 
 ## Запуск
 
-Потрібні Docker і ключ OpenRouter.
+Потрібні Docker і ключ OpenRouter. Шпаргалка «що де працює, де дані, як підняти й вимкнути» — [`START.md`](START.md).
 
 ```bash
 cp ../hw4-api/.env.example ../hw4-api/.env    # OPENROUTER_API_KEY і свої ключі API_KEYS
